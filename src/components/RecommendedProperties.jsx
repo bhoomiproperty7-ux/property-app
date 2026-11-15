@@ -26,7 +26,7 @@ export default function RecommendedProperties({ listings = [], error = false }) 
       if (savedCity && savedCity.trim()) {
         userCity = savedCity.trim();
       }
-    } catch (e) {}
+    } catch (e) { }
 
     const loadRecommendations = (targetCity) => {
       if (targetCity) {
@@ -39,7 +39,7 @@ export default function RecommendedProperties({ listings = [], error = false }) 
               setCurrentListings(data.listings);
             }
           })
-          .catch(() => {})
+          .catch(() => { })
           .finally(() => setLoadingLocation(false));
       } else {
         setDetectedCity("");
@@ -126,24 +126,7 @@ export default function RecommendedProperties({ listings = [], error = false }) 
             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
           </Link>
 
-          {properties.length > 0 && (
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => handleScroll("left")}
-                aria-label="Previous property"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-sm transition hover:bg-[#c41920] hover:text-white"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                onClick={() => handleScroll("right")}
-                aria-label="Next property"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-sm transition hover:bg-[#c41920] hover:text-white"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          )}
+
         </div>
       </div>
 

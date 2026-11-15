@@ -10,6 +10,15 @@ export async function GET(req) {
     const { searchParams } = new URL(req.url);
     const city = searchParams.get("city")?.trim() || "";
 
+    const sortTypePriority = (list) => {
+      return [...list].sort((a, b) => {
+        const order = (t) => (t === "HOUSE" ? 1 : t === "PLOT" ? 2 : 3);
+        const diff = order(a.propertyType) - order(b.propertyType);
+        if (diff !== 0) return diff;
+        return 0;
+      });
+    };
+
     if (!city) {
       // Fallback: Default recommended listings
       const defaultListings = await prisma.listing.findMany({
@@ -19,7 +28,7 @@ export async function GET(req) {
         take: 24,
       });
       return NextResponse.json({
-        listings: serializeForClient(defaultListings),
+        listings: serializeForClient(sortTypePriority(defaultListings)),
         city: "",
         hasLocationMatches: false,
       });
@@ -31,7 +40,7 @@ export async function GET(req) {
 
     if (allListings.length > 0) {
       return NextResponse.json({
-        listings: serializeForClient(allListings),
+        listings: serializeForClient(sortTypePriority(allListings)),
         city,
         hasLocationMatches: locationData.hasExactMatches || false,
       });
@@ -46,7 +55,7 @@ export async function GET(req) {
     });
 
     return NextResponse.json({
-      listings: serializeForClient(fallbackListings),
+      listings: serializeForClient(sortTypePriority(fallbackListings)),
       city,
       hasLocationMatches: false,
     });

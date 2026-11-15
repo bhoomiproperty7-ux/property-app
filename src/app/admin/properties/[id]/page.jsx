@@ -8,7 +8,30 @@ const statuses = ["DRAFT", "PENDING", "UNDER_REVIEW", "APPROVED", "REJECTED"];
 export default function PropertyReviewPage() {
   const { id } = useParams(); const router = useRouter(); const [listing, setListing] = useState(null); const [error, setError] = useState(""); const [saving, setSaving] = useState(false);
   useEffect(() => { fetch(`/api/admin/properties/${id}`).then(async (response) => { const data = await response.json(); if (!response.ok) throw new Error(data.error); setListing(data.listing); }).catch((reason) => setError(reason.message)); }, [id]);
-    async function toggleDMA(checked) {
+    async function deleteProperty() {
+    const reason = prompt("Enter reason for deletion (will be saved in Recycle Bin):");
+    if (reason === null) return;
+    if (!confirm("Are you sure you want to move this property to the Recycle Bin?")) return;
+
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/listings/${id}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: reason || "Deleted by Admin" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to delete property");
+      alert("Property moved to Recycle Bin successfully!");
+      router.push("/admin/properties");
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleDMA(checked) {
     setSaving(true);
     const response = await fetch(`/api/admin/properties/${id}`, {
       method: "PATCH",
@@ -40,6 +63,15 @@ export default function PropertyReviewPage() {
               </span>
             </div>
           </label>
-        </div>{listing.rejectionReason && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">Reason: {listing.rejectionReason}</p>}</aside></div></div>;
+        </div>{listing.rejectionReason && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">Reason: {listing.rejectionReason}</p>}
+        <div className="mt-6 border-t border-slate-100 pt-5">
+          <button
+            onClick={deleteProperty}
+            disabled={saving}
+            className="w-full flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-600 transition hover:bg-red-600 hover:text-white"
+          >
+            Move to Recycle Bin
+          </button>
+        </div></aside></div></div>;
 }
 function Panel({ title, children }) { return <section className="rounded-2xl border border-gray-100 bg-white p-5"><h3 className="mb-4 font-display text-2xl">{title}</h3>{children}</section>; }

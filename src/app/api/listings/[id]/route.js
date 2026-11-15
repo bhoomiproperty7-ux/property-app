@@ -115,10 +115,47 @@ export async function DELETE(req, { params }) {
   const auth = await requireUser();
   if (!auth.user) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const { id } = await params;
-  const listing = await prisma.listing.findUnique({ where: { id } });
+  const listing = await prisma.listing.findUnique({
+    where: { id },
+    include: { photos: true, owner: { select: { id: true, name: true, email: true } } },
+  });
   if (!listing) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const mayDelete = listing.ownerId === auth.user.id || auth.user.role === "SUPER_ADMIN" || (isScopedAreaAdmin(auth.user) && auth.user.adminArea === listing.city);
   if (!mayDelete) return NextResponse.json({ error: "You do not have permission to delete this listing" }, { status: 403 });
-  await prisma.listing.delete({ where: { id } });
-  return NextResponse.json({ ok: true });
+
+  // Soft archive to Recycle Bin with full metadata before deleting
+  try {
+    const { saveRecycleBinItem } = await import("@/lib/recycleBin");
+    saveRecycleBinItem({
+      type: listing.propertyType === "HOUSE" ? "HOUSE" : "PROPERTY",
+      originalId: listing.id,
+      title: listing.title,
+      subtitle: `${listing.propertyType} · ${listing.area}, ${listing.city} · ₹${Number(listing.price).toLocaleString("en-IN")}`,
+      deletedBy: {
+        id: auth.user.id,
+        name: auth.user.name || "Admin",
+        email: auth.user.email,
+        role: auth.user.role,
+      },
+      note: req.nextUrl?.searchParams?.get("note") || "Deleted from dashboard / admin panel",
+      metaData: listing,
+    });
+  } catch (err) {
+    console.warn("Could not archive listing to recycle bin:", err);
+  }
+
+  // Delete dependencies first then listing
+  await prisma.$transaction(async (tx) => {
+    await tx.photo.deleteMany({ where: { listingId: id } }).catch(() => {});
+    await tx.document.deleteMany({ where: { listingId: id } }).catch(() => {});
+    await tx.listingCategory.deleteMany({ where: { listingId: id } }).catch(() => {});
+    await tx.homepageSectionItem.deleteMany({ where: { listingId: id } }).catch(() => {});
+    await tx.savedListing.deleteMany({ where: { listingId: id } }).catch(() => {});
+    await tx.catalogLinkListing.deleteMany({ where: { listingId: id } }).catch(() => {});
+    await tx.inquiry.deleteMany({ where: { listingId: id } }).catch(() => {});
+    await tx.listingReport.deleteMany({ where: { listingId: id } }).catch(() => {});
+    await tx.listing.delete({ where: { id } });
+  });
+
+  return NextResponse.json({ ok: true, message: "Property moved to Recycle Bin" });
 }

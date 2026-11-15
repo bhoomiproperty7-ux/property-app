@@ -37,7 +37,37 @@ export async function GET(req) {
     const users = Object.fromEntries(usersByVerification.map((item) => [item.verificationStatus, item._count._all]));
     const documents = Object.fromEntries(documentStatuses.map((item) => [item.verificationStatus, item._count._all]));
     const properties = Object.fromEntries(listingStatuses.map((item) => [item.status, item._count._all]));
-    return NextResponse.json({ stats: { totalUsers, newUsers: newUsersCount, deletedUsers: totalDeletedUsers, pendingUsers: users.PENDING || 0, activeUsers: users.ACTIVE || 0, rejectedUsers: users.REJECTED || 0, totalDocuments, pendingDocuments: documents.PENDING || 0, verifiedDocuments: documents.VERIFIED || 0, rejectedDocuments: documents.REJECTED || 0, totalListings: totalListings, pendingListings: properties.PENDING || 0, approvedListings: properties.APPROVED || 0, activeListings: properties.ACTIVE || 0, rejectedListings: properties.REJECTED || 0, totalInquiries, newInquiries: newInquiriesCount }, recentUsers, recentListings, audits });
+    return NextResponse.json({
+      role: auth.user.role,
+      user: {
+        id: auth.user.id,
+        name: auth.user.name,
+        email: auth.user.email,
+        role: auth.user.role,
+      },
+      stats: {
+        totalUsers,
+        newUsers: newUsersCount,
+        deletedUsers: totalDeletedUsers,
+        pendingUsers: users.PENDING || 0,
+        activeUsers: users.ACTIVE || 0,
+        rejectedUsers: users.REJECTED || 0,
+        totalDocuments,
+        pendingDocuments: documents.PENDING || 0,
+        verifiedDocuments: documents.VERIFIED || 0,
+        rejectedDocuments: documents.REJECTED || 0,
+        totalListings: totalListings,
+        pendingListings: properties.PENDING || 0,
+        approvedListings: properties.APPROVED || 0,
+        activeListings: properties.ACTIVE || 0,
+        rejectedListings: properties.REJECTED || 0,
+        totalInquiries,
+        newInquiries: newInquiriesCount,
+      },
+      recentUsers,
+      recentListings,
+      audits,
+    });
   } catch (error) {
     console.error("ADMIN DASHBOARD ERROR:", error);
     return NextResponse.json(

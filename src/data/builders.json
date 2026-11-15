@@ -1,0 +1,74 @@
+[
+  {
+    "id": "b-1",
+    "name": "DLF",
+    "projects": "40+ Projects",
+    "description": "Premium residential & commercial developments",
+    "initial": "DLF",
+    "city": "Delhi NCR",
+    "isActive": true
+  },
+  {
+    "id": "b-2",
+    "name": "M3M",
+    "projects": "35+ Projects",
+    "description": "Luxury residential and commercial spaces",
+    "initial": "M3M",
+    "city": "Gurugram",
+    "isActive": true
+  },
+  {
+    "id": "b-3",
+    "name": "Sobha",
+    "projects": "25+ Projects",
+    "description": "Crafting premium luxury residences",
+    "initial": "S",
+    "city": "Delhi NCR",
+    "isActive": true
+  },
+  {
+    "id": "b-4",
+    "name": "Godrej Properties",
+    "projects": "20+ Projects",
+    "description": "Trusted homes across Delhi NCR",
+    "initial": "GP",
+    "city": "Delhi NCR",
+    "isActive": true
+  },
+  {
+    "id": "b-5",
+    "name": "Emaar",
+    "projects": "20+ Projects",
+    "description": "International luxury living experiences",
+    "initial": "E",
+    "city": "Gurugram",
+    "isActive": true
+  },
+  {
+    "id": "b-6",
+    "name": "Signature Global",
+    "projects": "30+ Projects",
+    "description": "Modern homes across New Gurugram",
+    "initial": "SG",
+    "city": "Gurugram",
+    "isActive": true
+  },
+  {
+    "id": "b-7",
+    "name": "BPTP",
+    "projects": "25+ Projects",
+    "description": "Residential and commercial destinations",
+    "initial": "B",
+    "city": "Faridabad",
+    "isActive": true
+  },
+  {
+    "id": "b-8",
+    "name": "Max Estates",
+    "projects": "15+ Projects",
+    "description": "Well-being focused prime developments",
+    "initial": "ME",
+    "city": "Noida",
+    "isActive": true
+  }
+]

@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   ArrowRight,
   Building2,
@@ -8,67 +9,24 @@ import {
   Star,
   ShieldCheck,
 } from "lucide-react";
-
-const builders = [
-  {
-    id: 1,
-    name: "DLF",
-    projects: "40+ Projects",
-    description: "Premium residential & commercial developments",
-    initial: "DLF",
-  },
-  {
-    id: 2,
-    name: "M3M",
-    projects: "35+ Projects",
-    description: "Luxury residential and commercial spaces",
-    initial: "M3M",
-  },
-  {
-    id: 3,
-    name: "Sobha",
-    projects: "25+ Projects",
-    description: "Crafting premium luxury residences",
-    initial: "S",
-  },
-  {
-    id: 4,
-    name: "Godrej Properties",
-    projects: "20+ Projects",
-    description: "Trusted homes across Delhi NCR",
-    initial: "GP",
-  },
-  {
-    id: 5,
-    name: "Emaar",
-    projects: "20+ Projects",
-    description: "International luxury living experiences",
-    initial: "E",
-  },
-  {
-    id: 6,
-    name: "Signature Global",
-    projects: "30+ Projects",
-    description: "Modern homes across New Gurugram",
-    initial: "SG",
-  },
-  {
-    id: 7,
-    name: "BPTP",
-    projects: "25+ Projects",
-    description: "Residential and commercial destinations",
-    initial: "B",
-  },
-  {
-    id: 8,
-    name: "Max Estates",
-    projects: "15+ Projects",
-    description: "Premium residences in prime locations",
-    initial: "ME",
-  },
-];
+import defaultBuilders from "@/data/builders.json";
 
 export default function PopularBuilders() {
+  const [builders, setBuilders] = useState(defaultBuilders);
+
+  useEffect(() => {
+    fetch("/api/admin/builders")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.builders) && data.builders.length > 0) {
+          setBuilders(data.builders.filter((b) => b.isActive !== false));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  if (!builders || builders.length === 0) return null;
+
   return (
     <section className="w-full bg-white py-16 sm:py-20 lg:py-12">
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
@@ -101,21 +59,24 @@ export default function PopularBuilders() {
           </div>
 
           {/* View All */}
-          <button className="group flex w-fit items-center gap-2 text-sm font-semibold text-[#222] transition hover:text-[#c41920]">
+          <Link
+            href="/properties"
+            className="group flex w-fit items-center gap-2 text-sm font-semibold text-[#222] transition hover:text-[#c41920]"
+          >
             View All Builders
-
             <ArrowRight
               className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
             />
-          </button>
+          </Link>
         </div>
 
         {/* ================= BUILDER GRID ================= */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {builders.map((builder) => (
-            <button
+            <Link
               key={builder.id}
-              className="group relative overflow-hidden rounded-xl border border-gray-100 bg-white p-5 text-left shadow-[0_4px_18px_rgba(0,0,0,0.045)] transition-all duration-300 hover:-translate-y-1.5 hover:border-red-200 hover:shadow-[0_18px_35px_rgba(196,25,32,0.08)]"
+              href={`/properties?search=${encodeURIComponent(builder.name)}`}
+              className="group relative overflow-hidden rounded-xl border border-gray-100 bg-white p-5 text-left shadow-[0_4px_18px_rgba(0,0,0,0.045)] transition-all duration-300 hover:-translate-y-1.5 hover:border-red-200 hover:shadow-[0_18px_35px_rgba(196,25,32,0.08)] block"
             >
               {/* Crimson accent corner */}
               <div className="absolute right-0 top-0 h-16 w-16 overflow-hidden">
@@ -126,7 +87,7 @@ export default function PopularBuilders() {
               <div className="relative flex items-center justify-between">
                 <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-red-100 bg-red-50/60 transition-all duration-300 group-hover:border-[#c41920] group-hover:bg-[#c41920]">
                   <span className="text-sm font-black tracking-tight text-[#c41920] transition-colors duration-300 group-hover:text-white">
-                    {builder.initial}
+                    {builder.initial || builder.name.slice(0, 2).toUpperCase()}
                   </span>
                 </div>
 
@@ -145,7 +106,7 @@ export default function PopularBuilders() {
               <div className="mt-2 flex items-center gap-1.5">
                 <Star className="h-3.5 w-3.5 fill-[#c41920] text-[#c41920]" />
                 <span className="text-xs font-semibold text-[#c41920]">
-                  {builder.projects}
+                  {builder.projects || "Active Projects"}
                 </span>
               </div>
 
@@ -162,7 +123,7 @@ export default function PopularBuilders() {
 
                 <ArrowRight className="h-3.5 w-3.5 text-[#c41920] transition-transform duration-300 group-hover:translate-x-1.5" />
               </div>
-            </button>
+            </Link>
           ))}
         </div>
 
@@ -171,7 +132,6 @@ export default function PopularBuilders() {
 
           {/* Decorative circles */}
           <div className="absolute -right-16 -top-24 h-72 w-72 rounded-full border border-[#c41920]/20" />
-
           <div className="absolute -right-3 -top-9 h-44 w-44 rounded-full border border-[#c41920]/15" />
 
           <div className="relative z-10 flex flex-col gap-6 px-6 py-8 sm:px-9 lg:flex-row lg:items-center lg:justify-between lg:px-12">
@@ -199,11 +159,13 @@ export default function PopularBuilders() {
 
             </div>
 
-            <button className="group flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#c41920] px-7 py-3.5 text-sm font-bold text-white transition hover:bg-[#a51319]">
+            <Link
+              href="/properties"
+              className="group flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#c41920] px-7 py-3.5 text-sm font-bold text-white transition hover:bg-[#a51319]"
+            >
               Explore Builders
-
               <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </button>
+            </Link>
 
           </div>
         </div>

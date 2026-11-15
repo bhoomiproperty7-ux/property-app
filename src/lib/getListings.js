@@ -81,6 +81,14 @@ export async function getRecommendedListings() {
     }
   }
 
+  // Prioritize HOUSE first, then PLOT, then others
+  combined.sort((a, b) => {
+    const order = (t) => (t === "HOUSE" ? 1 : t === "PLOT" ? 2 : 3);
+    const diff = order(a.propertyType) - order(b.propertyType);
+    if (diff !== 0) return diff;
+    return 0;
+  });
+
   return { listings: serializeForClient(combined), demo: false };
 }
 

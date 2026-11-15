@@ -14,25 +14,32 @@ import {
   Settings,
   UserX,
   MessageSquare,
+  Trash2,
+  Sparkles,
+  HardHat,
 } from "lucide-react";
 
-const links = [
-  ["/admin/dashboard", "Dashboard", BarChart3],
-  ["/admin/users", "Users", Users],
-  ["/admin/deleted-users", "Deleted Accounts", UserX],
-  ["/admin/properties", "Properties", Building2],
-  ["/admin/inquiries", "Inquiries", MessageSquare],
-  ["/admin/reports", "Reports", FileBarChart],
-  ["/admin/settings", "Settings", Settings],
+const allLinks = [
+  { href: "/admin/dashboard", label: "Dashboard", icon: BarChart3, superAdminOnly: false },
+  { href: "/admin/users", label: "Users", icon: Users, superAdminOnly: false },
+  { href: "/admin/properties", label: "Properties", icon: Building2, superAdminOnly: false },
+  { href: "/admin/recommendations", label: "Recommendations", icon: Sparkles, superAdminOnly: true },
+  { href: "/admin/builders", label: "Popular Builders", icon: HardHat, superAdminOnly: true },
+  { href: "/admin/festival-offer", label: "Festival Offer", icon: Sparkles, superAdminOnly: true },
+  { href: "/admin/recycle-bin", label: "Recycle Bin", icon: Trash2, superAdminOnly: true },
+  { href: "/admin/inquiries", label: "Inquiries", icon: MessageSquare, superAdminOnly: false },
+  { href: "/admin/reports", label: "Reports", icon: FileBarChart, superAdminOnly: false },
+  { href: "/admin/settings", label: "Settings", icon: Settings, superAdminOnly: false },
 ];
 
-export default function AdminSidebar() {
+export default function AdminSidebar({ userRole: initialRole }) {
   const [open, setOpen] = useState(false);
   const [counts, setCounts] = useState({});
+  const [role, setRole] = useState(initialRole || null);
   const router = useRouter();
   const pathname = usePathname();
 
-  // Fetch live counts with seen timestamps from localStorage
+  // Fetch live counts and role with seen timestamps from localStorage
   const refreshCounts = useCallback(() => {
     const seenUsersAt = typeof window !== "undefined" ? localStorage.getItem("bhoomi_admin_seen_users_at") : null;
     const seenInquiriesAt = typeof window !== "undefined" ? localStorage.getItem("bhoomi_admin_seen_inquiries_at") : null;
@@ -46,6 +53,9 @@ export default function AdminSidebar() {
       .then((data) => {
         if (data?.stats) {
           setCounts(data.stats);
+        }
+        if (data?.role) {
+          setRole(data.role);
         }
       })
       .catch(() => {});
@@ -85,6 +95,16 @@ export default function AdminSidebar() {
     router.refresh();
   }
 
+  const isSuperAdmin = role === "SUPER_ADMIN";
+
+  // Filter links: Recycle Bin and Super Admin actions are only visible to Super Admin
+  const filteredLinks = allLinks.filter((item) => {
+    if (item.superAdminOnly) {
+      return isSuperAdmin;
+    }
+    return true;
+  });
+
   return (
     <>
       <button
@@ -109,12 +129,18 @@ export default function AdminSidebar() {
         }`}
       >
         <div className="mb-8 flex items-center justify-between border-b border-white/10 pb-6">
-          <div>
-            <p className="text-lg font-bold tracking-wide text-white">BHOOMI</p>
-            <p className="text-[9px] tracking-[.2em] text-[#fecdd3]">
-              ADMIN PANEL
+          <Link
+            href="/"
+            className="group flex flex-col transition hover:opacity-90"
+            title="Go to Bhoomi Homepage"
+          >
+            <p className="text-lg font-bold tracking-wide text-white group-hover:text-[#fecdd3] transition-colors">
+              BHOOMI
             </p>
-          </div>
+            <p className="text-[9px] tracking-[.2em] text-[#fecdd3]">
+              {isSuperAdmin ? "SUPER ADMIN PANEL" : "ADMIN PANEL"}
+            </p>
+          </Link>
 
           <button
             aria-label="Close admin menu"
@@ -125,28 +151,34 @@ export default function AdminSidebar() {
           </button>
         </div>
 
-        <nav className="space-y-2">
-          {links.map(([href, label, Icon]) => {
+        <nav className="space-y-1.5">
+          {filteredLinks.map((item) => {
+            const Icon = item.icon;
+            const isActive = pathname === item.href;
             const count =
-              label === "Users"
+              item.label === "Users"
                 ? counts.newUsers
-                : label === "Properties"
+                : item.label === "Properties"
                 ? counts.pendingListings
-                : label === "Deleted Accounts"
+                : item.label === "Recycle Bin"
                 ? counts.deletedUsers
-                : label === "Inquiries"
+                : item.label === "Inquiries"
                 ? counts.newInquiries
                 : null;
 
             return (
               <Link
-                key={href}
-                href={href}
+                key={item.href}
+                href={item.href}
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#fff1f2] transition hover:bg-[#c41920] hover:text-white"
+                className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition ${
+                  isActive
+                    ? "bg-[#c41920] text-white shadow-md"
+                    : "text-[#fff1f2] hover:bg-[#c41920]/60 hover:text-white"
+                }`}
               >
                 <Icon size={18} />
-                <span className="flex-1">{label}</span>
+                <span className="flex-1">{item.label}</span>
 
                 {count > 0 && (
                   <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-[#c41920] shadow-sm">

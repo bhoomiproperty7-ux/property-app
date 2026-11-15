@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   ArrowRight,
   Sparkles,
@@ -8,8 +9,24 @@ import {
   ShieldCheck,
   PhoneCall,
 } from "lucide-react";
+import defaultOffer from "@/data/festivalOffer.json";
 
 export default function FestivalOffer() {
+  const [offer, setOffer] = useState(defaultOffer);
+
+  useEffect(() => {
+    fetch("/api/admin/festival-offer")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.offer) {
+          setOffer(data.offer);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  if (!offer || offer.isActive === false) return null;
+
   return (
     <section className="w-full bg-white py-14 sm:py-10 lg:py-20">
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
@@ -19,7 +36,7 @@ export default function FestivalOffer() {
 
           {/* Background Image */}
           <img
-            src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1800&q=90"
+            src={offer.bgImage || "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1800&q=90"}
             alt="Luxury Property"
             className="absolute inset-0 h-full w-full object-cover"
           />
@@ -32,7 +49,6 @@ export default function FestivalOffer() {
 
           {/* Decorative Circle */}
           <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full border border-[#c49a4a]/30" />
-
           <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full border border-[#c49a4a]/20" />
 
           {/* CONTENT */}
@@ -45,31 +61,28 @@ export default function FestivalOffer() {
                 <Sparkles className="h-4 w-4 text-[#d5ae62]" />
 
                 <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#e0bc72]">
-                  Exclusive Festival Offer 2026
+                  {offer.tag || `Exclusive Festival Offer ${offer.year || "2026"}`}
                 </span>
               </div>
 
               {/* Heading */}
               <h2 className="max-w-3xl text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-[50px]">
-                Best Festival Offer in{" "}
-                <span className="text-[#ff4d4f]">
-                  2026
-                </span>
+                {offer.heading || "Best Festival Offer in 2026"}
               </h2>
 
-              <h3 className="mt-3 text-xl font-semibold text-white/90 sm:text-2xl">
-                Limited Period Luxury Deals
-              </h3>
+              {offer.subheading && (
+                <h3 className="mt-3 text-xl font-semibold text-white/90 sm:text-2xl">
+                  {offer.subheading}
+                </h3>
+              )}
 
               {/* Description */}
               <p className="mt-4 max-w-xl text-sm leading-6 text-white/65 sm:text-base">
-                Unlock exclusive festive offers on premium apartments,
-                luxury residences and high-value properties across Gurugram.
+                {offer.description || "Unlock exclusive festive offers on premium apartments, luxury residences and high-value properties."}
               </p>
 
               {/* Offer Points */}
               <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3">
-
                 <div className="flex items-center gap-2 text-sm text-white/85">
                   <ShieldCheck className="h-4 w-4 text-[#ff4d4f]" />
                   Verified Properties
@@ -84,23 +97,27 @@ export default function FestivalOffer() {
                   <Clock3 className="h-4 w-4 text-[#ff4d4f]" />
                   Limited Period
                 </div>
-
               </div>
 
               {/* BUTTONS */}
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-
-                <button className="group flex items-center justify-center gap-2 rounded-lg bg-[#c41920] px-7 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-300 hover:bg-[#a51319] hover:shadow-xl">
-                  Explore Festival Deals
-
+                <Link
+                  href={offer.ctaLink || "/properties?festivalOffer=true"}
+                  className="group flex items-center justify-center gap-2 rounded-lg bg-[#c41920] px-7 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-300 hover:bg-[#a51319] hover:shadow-xl"
+                >
+                  {offer.ctaText || "Explore Festival Deals"}
                   <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                </button>
+                </Link>
 
-                <button className="flex items-center justify-center gap-2 rounded-lg border border-white/30 bg-white/10 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white hover:text-black">
-                  <PhoneCall className="h-4 w-4" />
-                  Get Expert Advice
-                </button>
-
+                {offer.advicePhone && (
+                  <a
+                    href={`tel:${offer.advicePhone.replace(/\s+/g, '')}`}
+                    className="flex items-center justify-center gap-2 rounded-lg border border-white/30 bg-white/10 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white hover:text-black"
+                  >
+                    <PhoneCall className="h-4 w-4" />
+                    Get Expert Advice
+                  </a>
+                )}
               </div>
             </div>
 
@@ -121,7 +138,7 @@ export default function FestivalOffer() {
                 </span>
 
                 <span className="font-bold text-[#ff4d4f]">
-                  Exclusive
+                  {offer.offerBadge || "Exclusive"}
                 </span>
               </div>
 
@@ -131,7 +148,7 @@ export default function FestivalOffer() {
                 </span>
 
                 <span className="font-bold text-white">
-                  100+
+                  {offer.projectCount || "100+"}
                 </span>
               </div>
 
@@ -141,7 +158,7 @@ export default function FestivalOffer() {
                 </span>
 
                 <span className="font-bold text-green-400">
-                  Limited
+                  {offer.availability || "Limited"}
                 </span>
               </div>
 
@@ -151,12 +168,9 @@ export default function FestivalOffer() {
         </div>
 
         {/* ================= COUNTDOWN / INFO ================= */}
-
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
 
-          {/* Card 1 */}
           <div className="flex items-center gap-4 rounded-xl border border-gray-100 bg-[#fafafa] p-5">
-
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-red-50 border border-red-100">
               <Sparkles className="h-5 w-5 text-[#c41920]" />
             </div>
@@ -172,9 +186,7 @@ export default function FestivalOffer() {
             </div>
           </div>
 
-          {/* Card 2 */}
           <div className="flex items-center gap-4 rounded-xl border border-gray-100 bg-[#fafafa] p-5">
-
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-red-50 border border-red-100">
               <Clock3 className="h-5 w-5 text-[#c41920]" />
             </div>
@@ -190,9 +202,7 @@ export default function FestivalOffer() {
             </div>
           </div>
 
-          {/* Card 3 */}
           <div className="flex items-center gap-4 rounded-xl border border-gray-100 bg-[#fafafa] p-5">
-
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-red-50 border border-red-100">
               <ShieldCheck className="h-5 w-5 text-[#c41920]" />
             </div>

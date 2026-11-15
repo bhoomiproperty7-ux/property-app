@@ -49,8 +49,17 @@ export async function GET(req) {
       }),
     ]);
 
+    const sortTypePriority = (list) => {
+      return [...list].sort((a, b) => {
+        const order = (t) => (t === "HOUSE" ? 1 : t === "PLOT" ? 2 : 3);
+        const diff = order(a.propertyType) - order(b.propertyType);
+        if (diff !== 0) return diff;
+        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+      });
+    };
+
     return NextResponse.json({
-      properties,
+      properties: sortTypePriority(properties),
       city: rawCity || null,
       total,
       page,

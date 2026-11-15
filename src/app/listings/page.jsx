@@ -17,6 +17,18 @@ export default async function ListingsPage({ searchParams }) {
   const { where, error } = listingFilters(sp);
   const { listings } = error ? { listings: [] } : await getApprovedListings(where);
 
+  // If filtered specifically for a single type (e.g., PLOT), preserve exact match only.
+  // Otherwise, prioritize HOUSE first, then PLOT, then others.
+  const isSpecificTypeFilter = Boolean(sp.propertyType);
+  const sortedListings = isSpecificTypeFilter
+    ? listings
+    : [...listings].sort((a, b) => {
+        const typePriority = (t) => (t === "HOUSE" ? 1 : t === "PLOT" ? 2 : 3);
+        const diff = typePriority(a.propertyType) - typePriority(b.propertyType);
+        if (diff !== 0) return diff;
+        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+      });
+
   let fallbackLocationData = null;
   const searchedLoc = sp.city || sp.area || sp.search;
   if (!listings.length && searchedLoc) {
@@ -162,9 +174,9 @@ export default async function ListingsPage({ searchParams }) {
               <option>Price: High to low</option>
             </select>
           </div>
-          {listings.length ? (
+          {sortedListings.length ? (
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {listings.map((l) => (
+              {sortedListings.map((l) => (
                 <PropertyCard key={l.id} listing={l} />
               ))}
             </div>

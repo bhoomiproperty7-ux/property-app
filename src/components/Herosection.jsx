@@ -23,6 +23,7 @@ export default function HeroSection() {
 
   const tabs = [
     { label: "Cities", key: "Cities" },
+    { label: "House", key: "House" },
     { label: "Apartments", key: "Apartments" },
     { label: "Branded", key: "Branded" },
     { label: "Luxury", key: "Luxury" },
@@ -181,7 +182,9 @@ export default function HeroSection() {
       params.set("propertyType", propertyType);
     }
 
-    if (activeTab === "Rental") {
+    if (activeTab === "House") {
+      params.set("propertyType", "HOUSE");
+    } else if (activeTab === "Rental") {
       params.set("purpose", "RENT");
     } else if (activeTab === "Commercial") {
       params.set("category", "COMMERCIAL");
@@ -195,6 +198,16 @@ export default function HeroSection() {
       params.set("propertyType", "PLOT");
     } else if (activeTab === "Apartments") {
       params.set("propertyType", "FLAT");
+    }
+
+    // Auto-attach user's detected location / city if none typed in search input
+    if (!params.get("city") && !params.get("search")) {
+      try {
+        const savedCity = typeof window !== "undefined" ? localStorage.getItem("userCity") : null;
+        if (savedCity && savedCity.trim()) {
+          params.set("city", savedCity.trim());
+        }
+      } catch (e) {}
     }
 
     router.push(`/properties?${params.toString()}`);
@@ -213,6 +226,8 @@ export default function HeroSection() {
     setActiveTab(tab.key);
     if (tab.key === "Cities") {
       // default
+    } else if (tab.key === "House") {
+      setPropertyType("HOUSE");
     } else if (tab.key === "Apartments") {
       setPropertyType("FLAT");
     } else if (tab.key === "Villas") {

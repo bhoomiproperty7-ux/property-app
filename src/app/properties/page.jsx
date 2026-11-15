@@ -27,6 +27,37 @@ export default async function PropertiesPage({ searchParams }) {
     getApprovedCities(),
   ]);
 
+  // Sort listings:
+  // 1. If propertyType is explicitly filtered by the user (e.g. only PLOT, only FLAT), show strictly those matching results
+  // 2. If general filter (city, budget, purpose, etc. without specific propertyType), prioritize HOUSE first, then PLOT, then others
+  const isSpecificTypeFilter = Boolean(sp.propertyType);
+  const targetCity = (sp.city || user?.preferredCity || user?.preferredLocation || "").trim().toLowerCase();
+  
+  const sortedListings = isSpecificTypeFilter
+    ? [...listings].sort((a, b) => {
+        if (targetCity) {
+          const aInCity = (a.city || "").toLowerCase().includes(targetCity);
+          const bInCity = (b.city || "").toLowerCase().includes(targetCity);
+          if (aInCity && !bInCity) return -1;
+          if (!aInCity && bInCity) return 1;
+        }
+        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+      })
+    : [...listings].sort((a, b) => {
+        if (targetCity) {
+          const aInCity = (a.city || "").toLowerCase().includes(targetCity);
+          const bInCity = (b.city || "").toLowerCase().includes(targetCity);
+          if (aInCity && !bInCity) return -1;
+          if (!aInCity && bInCity) return 1;
+        }
+
+        const typePriority = (t) => (t === "HOUSE" ? 1 : t === "PLOT" ? 2 : 3);
+        const diff = typePriority(a.propertyType) - typePriority(b.propertyType);
+        if (diff !== 0) return diff;
+
+        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+      });
+
   let fallbackLocationData = null;
   const searchedLoc = sp.city || sp.area || sp.search;
   if (!listings.length && searchedLoc) {
@@ -201,9 +232,9 @@ export default async function PropertiesPage({ searchParams }) {
             </select>
           </div>
 
-          {listings.length ? (
+          {sortedListings.length ? (
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {listings.map((l) => (
+              {sortedListings.map((l) => (
                 <PropertyCard key={l.id} listing={l} />
               ))}
             </div>
