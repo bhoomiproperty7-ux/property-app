@@ -1,0 +1,82 @@
+[
+  {
+    "id": "1 BHK",
+    "title": "Smart & Comfortable",
+    "subtitle": "Perfect for modern individuals",
+    "description": "A compact yet comfortable home designed for singles and young professionals who prefer convenience and smart living.",
+    "idealFor": "Singles & Young Professionals",
+    "size": "500 - 800 Sq.Ft.",
+    "features": [
+      "Efficient use of space",
+      "Lower maintenance",
+      "Modern lifestyle"
+    ],
+    "lifestyle": "Perfect for individuals starting their homeownership journey or young couples seeking an agile, modern city life with minimal upkeep.",
+    "priceRange": "₹40 L - ₹75 L",
+    "image": "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?auto=format&fit=crop&w=1200&q=90"
+  },
+  {
+    "id": "2 BHK",
+    "title": "Balanced Living",
+    "subtitle": "Perfect for couples & small families",
+    "description": "The perfect balance of comfort and functionality with enough space for a couple, small family or work-from-home lifestyle.",
+    "idealFor": "Couples & Small Families",
+    "size": "800 - 1,200 Sq.Ft.",
+    "features": [
+      "Flexible living space",
+      "Work-from-home friendly",
+      "Great value for money"
+    ],
+    "lifestyle": "Ideal for young families needing a dedicated work or guest space while maintaining cost-effective urban living.",
+    "priceRange": "₹65 L - ₹1.25 Cr",
+    "image": "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=90"
+  },
+  {
+    "id": "3 BHK",
+    "title": "Room to Grow",
+    "subtitle": "Perfect for growing families",
+    "description": "Spacious and versatile homes offering privacy, comfort and room for every member of the family.",
+    "idealFor": "Growing Families",
+    "size": "1,200 - 1,800 Sq.Ft.",
+    "features": [
+      "Spacious bedrooms",
+      "Separate living areas",
+      "Family-friendly layout"
+    ],
+    "lifestyle": "The gold standard for family residences with dedicated rooms for children, elderly parents, and modern comfort.",
+    "priceRange": "₹1.1 Cr - ₹2.2 Cr",
+    "image": "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1200&q=90"
+  },
+  {
+    "id": "4 BHK",
+    "title": "Luxury & Space",
+    "subtitle": "Perfect for premium family living",
+    "description": "Experience elevated living with expansive interiors, multiple bedrooms and generous spaces designed for premium lifestyles.",
+    "idealFor": "Large & Premium Families",
+    "size": "1,800 - 3,000 Sq.Ft.",
+    "features": [
+      "Large bedrooms",
+      "Premium interiors",
+      "More privacy & space"
+    ],
+    "lifestyle": "Uncompromising luxury catering to high-net-worth professionals and joint families demanding world-class amenities.",
+    "priceRange": "₹2.5 Cr - ₹4.5 Cr",
+    "image": "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=90"
+  },
+  {
+    "id": "5+ BHK",
+    "title": "Ultimate Luxury",
+    "subtitle": "Perfect for an exclusive lifestyle",
+    "description": "For those who want exceptional space, privacy and luxury with expansive layouts and premium lifestyle amenities.",
+    "idealFor": "Luxury Home Buyers",
+    "size": "3,000+ Sq.Ft.",
+    "features": [
+      "Expansive living spaces",
+      "Private luxury zones",
+      "Premium lifestyle"
+    ],
+    "lifestyle": "Palatial penthouses and luxury independent villas with signature privacy, private terraces, and bespoke concierge services.",
+    "priceRange": "₹5.0 Cr+",
+    "image": "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=90"
+  }
+]

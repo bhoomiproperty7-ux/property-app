@@ -17,6 +17,7 @@ import {
   Trash2,
   Sparkles,
   HardHat,
+  Home,
 } from "lucide-react";
 
 const allLinks = [
@@ -24,6 +25,8 @@ const allLinks = [
   { href: "/admin/users", label: "Users", icon: Users, superAdminOnly: false },
   { href: "/admin/properties", label: "Properties", icon: Building2, superAdminOnly: false },
   { href: "/admin/recommendations", label: "Recommendations", icon: Sparkles, superAdminOnly: true },
+  { href: "/admin/bhk-lifestyle", label: "BHK Lifestyle", icon: Home, superAdminOnly: true },
+  { href: "/admin/testimonials", label: "Testimonials", icon: MessageSquare, superAdminOnly: true },
   { href: "/admin/builders", label: "Popular Builders", icon: HardHat, superAdminOnly: true },
   { href: "/admin/festival-offer", label: "Festival Offer", icon: Sparkles, superAdminOnly: true },
   { href: "/admin/recycle-bin", label: "Recycle Bin", icon: Trash2, superAdminOnly: true },
@@ -58,7 +61,7 @@ export default function AdminSidebar({ userRole: initialRole }) {
           setRole(data.role);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   // When admin navigates to /admin/users or /admin/inquiries, mark as seen
@@ -124,11 +127,10 @@ export default function AdminSidebar({ userRole: initialRole }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 border-r border-[#3d070b] bg-[#200406] p-5 text-white shadow-xl transition-transform lg:translate-x-0 ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 flex h-full w-64 flex-col border-r border-[#3d070b] bg-[#200406] p-5 text-white shadow-xl transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"
+          }`}
       >
-        <div className="mb-8 flex items-center justify-between border-b border-white/10 pb-6">
+        <div className="mb-6 flex shrink-0 items-center justify-between border-b border-white/10 pb-5">
           <Link
             href="/"
             className="group flex flex-col transition hover:opacity-90"
@@ -151,7 +153,8 @@ export default function AdminSidebar({ userRole: initialRole }) {
           </button>
         </div>
 
-        <nav className="space-y-1.5">
+        {/* Scrollable nav menu */}
+        <nav className="flex-1 space-y-1.5 overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:#c41920_transparent]">
           {filteredLinks.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
@@ -159,23 +162,22 @@ export default function AdminSidebar({ userRole: initialRole }) {
               item.label === "Users"
                 ? counts.newUsers
                 : item.label === "Properties"
-                ? counts.pendingListings
-                : item.label === "Recycle Bin"
-                ? counts.deletedUsers
-                : item.label === "Inquiries"
-                ? counts.newInquiries
-                : null;
+                  ? counts.pendingListings
+                  : item.label === "Recycle Bin"
+                    ? counts.deletedUsers
+                    : item.label === "Inquiries"
+                      ? counts.newInquiries
+                      : null;
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition ${
-                  isActive
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${isActive
                     ? "bg-[#c41920] text-white shadow-md"
                     : "text-[#fff1f2] hover:bg-[#c41920]/60 hover:text-white"
-                }`}
+                  }`}
               >
                 <Icon size={18} />
                 <span className="flex-1">{item.label}</span>
@@ -190,13 +192,16 @@ export default function AdminSidebar({ userRole: initialRole }) {
           })}
         </nav>
 
-        <button
-          onClick={logout}
-          className="mt-10 flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-[#fecdd3] transition hover:bg-white/10 hover:text-white"
-        >
-          <LogOut size={18} />
-          Logout
-        </button>
+        {/* Fixed bottom footer logout button */}
+        <div className="shrink-0 pt-4 border-t border-white/10 mt-3">
+          <button
+            onClick={logout}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#fecdd3] transition hover:bg-white/10 hover:text-white"
+          >
+            <LogOut size={18} />
+            Logout
+          </button>
+        </div>
       </aside>
     </>
   );

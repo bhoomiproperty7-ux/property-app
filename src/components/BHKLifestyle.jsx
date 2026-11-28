@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Home,
@@ -10,85 +10,31 @@ import {
   CheckCircle2,
   ChevronRight,
 } from "lucide-react";
-
-const bhkOptions = [
-  {
-    id: "1 BHK",
-    title: "Smart & Comfortable",
-    subtitle: "Perfect for modern individuals",
-    description:
-      "A compact yet comfortable home designed for singles and young professionals who prefer convenience and smart living.",
-    idealFor: "Singles & Young Professionals",
-    size: "500 - 800 Sq.Ft.",
-    features: [
-      "Efficient use of space",
-      "Lower maintenance",
-      "Modern lifestyle",
-    ],
-  },
-  {
-    id: "2 BHK",
-    title: "Balanced Living",
-    subtitle: "Perfect for couples & small families",
-    description:
-      "The perfect balance of comfort and functionality with enough space for a couple, small family or work-from-home lifestyle.",
-    idealFor: "Couples & Small Families",
-    size: "800 - 1,200 Sq.Ft.",
-    features: [
-      "Flexible living space",
-      "Work-from-home friendly",
-      "Great value for money",
-    ],
-  },
-  {
-    id: "3 BHK",
-    title: "Room to Grow",
-    subtitle: "Perfect for growing families",
-    description:
-      "Spacious and versatile homes offering privacy, comfort and room for every member of the family.",
-    idealFor: "Growing Families",
-    size: "1,200 - 1,800 Sq.Ft.",
-    features: [
-      "Spacious bedrooms",
-      "Separate living areas",
-      "Family-friendly layout",
-    ],
-  },
-  {
-    id: "4 BHK",
-    title: "Luxury & Space",
-    subtitle: "Perfect for premium family living",
-    description:
-      "Experience elevated living with expansive interiors, multiple bedrooms and generous spaces designed for premium lifestyles.",
-    idealFor: "Large & Premium Families",
-    size: "1,800 - 3,000 Sq.Ft.",
-    features: [
-      "Large bedrooms",
-      "Premium interiors",
-      "More privacy & space",
-    ],
-  },
-  {
-    id: "5+ BHK",
-    title: "Ultimate Luxury",
-    subtitle: "Perfect for an exclusive lifestyle",
-    description:
-      "For those who want exceptional space, privacy and luxury with expansive layouts and premium lifestyle amenities.",
-    idealFor: "Luxury Home Buyers",
-    size: "3,000+ Sq.Ft.",
-    features: [
-      "Expansive living spaces",
-      "Private luxury zones",
-      "Premium lifestyle",
-    ],
-  },
-];
+import defaultBhk from "@/data/bhkLifestyle.json";
 
 export default function BHKLifestyle() {
+  const [bhkOptionsList, setBhkOptionsList] = useState(defaultBhk);
   const [activeBhk, setActiveBhk] = useState("3 BHK");
 
+  useEffect(() => {
+    fetch("/api/admin/bhk-lifestyle")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.bhkOptions) && data.bhkOptions.length > 0) {
+          setBhkOptionsList(data.bhkOptions);
+          setActiveBhk((prev) => {
+            const exists = data.bhkOptions.some((b) => b.id === prev);
+            return exists ? prev : data.bhkOptions[0].id;
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const selected =
-    bhkOptions.find((item) => item.id === activeBhk) || bhkOptions[2];
+    bhkOptionsList.find((item) => item.id === activeBhk) || bhkOptionsList[0] || defaultBhk[0];
+
+  if (!bhkOptionsList.length) return null;
 
   return (
     <section className="w-full bg-[#f7f6f3] py-16 sm:py-20 lg:py-12">
@@ -123,7 +69,7 @@ export default function BHKLifestyle() {
         {/* ================= BHK TABS ================= */}
         <div className="mt-10 flex flex-wrap justify-center gap-2 sm:gap-3">
 
-          {bhkOptions.map((bhk) => (
+          {bhkOptionsList.map((bhk) => (
             <button
               key={bhk.id}
               onClick={() => setActiveBhk(bhk.id)}
@@ -147,9 +93,9 @@ export default function BHKLifestyle() {
 
               {/* Background */}
               <img
-                src="https://images.unsplash.com/photo-1600607688969-a5bfcd646154?auto=format&fit=crop&w=1200&q=90"
+                src={selected.image || "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?auto=format&fit=crop&w=1200&q=90"}
                 alt={`${selected.id} luxury home`}
-                className="absolute inset-0 h-full w-full object-cover opacity-55 transition-all duration-500"
+                className="absolute inset-0 h-full w-full object-cover opacity-60 transition-all duration-500"
               />
 
               {/* Overlay */}
@@ -258,7 +204,19 @@ export default function BHKLifestyle() {
               {/* CTA */}
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
 
-                <Link href="/properties" className="group flex items-center justify-center gap-2 rounded-lg bg-[#c41920] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#a51319]">
+                {/* BHK Bedrooms query param: Extract numeric bedrooms or pass search */}
+                <Link
+                  href={
+                    (() => {
+                      const match = selected.id.match(/^(\d+)/);
+                      if (match) {
+                        return `/properties?bedrooms=${match[1]}`;
+                      }
+                      return `/properties?search=${encodeURIComponent(selected.id)}`;
+                    })()
+                  }
+                  className="group flex items-center justify-center gap-2 rounded-lg bg-[#c41920] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#a51319]"
+                >
                   Explore {selected.id} Properties
 
                   <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />

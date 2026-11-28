@@ -311,6 +311,10 @@ export default function Navbar() {
 
   const isVerified = user && (user.verificationStatus === "ACTIVE" || ["AREA_ADMIN", "SUPER_ADMIN"].includes(user.role));
 
+  if (pathname && pathname.startsWith("/admin")) {
+    return null;
+  }
+
   return (
     <>
       {/* =====================================================

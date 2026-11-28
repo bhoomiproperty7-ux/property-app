@@ -1,4 +1,4 @@
-import { headers } from "next/headers";
+import { Suspense } from "react";
 import "./globals.css";
 import SmoothScroll from "@/components/SmoothScroll";
 import Navbar from "@/components/Navbar";
@@ -26,8 +26,6 @@ export const viewport = {
 };
 
 export default async function RootLayout({ children }) {
-  const isAdminRoute = (await headers()).get("x-bhoomi-admin-request") === "1";
-
   return (
     <html
       lang="en"
@@ -42,13 +40,15 @@ export default async function RootLayout({ children }) {
       <body className="min-h-full flex flex-col bg-paper text-ink antialiased pb-16 md:pb-0">
         <RegisterSW />
         <SmoothScroll>
-          {!isAdminRoute && <Navbar />}
+          <Suspense fallback={null}>
+            <Navbar />
+          </Suspense>
           {children}
-          {!isAdminRoute && <Footer />}
-          {!isAdminRoute && <LoginPopupModal />}
-          {!isAdminRoute && <AccountVerifiedModal />}
-          {!isAdminRoute && <NiaChatbot />}
-                  </SmoothScroll>
+          <Footer />
+          <LoginPopupModal />
+          <AccountVerifiedModal />
+          <NiaChatbot />
+        </SmoothScroll>
       </body>
     </html>
   );

@@ -41,6 +41,15 @@ export async function POST(req) {
     if (!user || !(await verifyPassword(body.password, user.passwordHash))) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
+    if (user.role === "SUPER_ADMIN") {
+      return NextResponse.json(
+        {
+          error: "Super Admin cannot login from this portal.",
+          isSuperAdmin: true,
+        },
+        { status: 403 }
+      );
+    }
     if (!user.emailVerifiedAt) {
       return NextResponse.json({ error: "Please verify your email before logging in.", requiresEmailVerification: true, email: user.email }, { status: 403 });
     }

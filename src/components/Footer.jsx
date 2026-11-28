@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   MapPin,
   Phone,
@@ -68,8 +69,13 @@ const popularSearches = [
 ];
 
 export default function Footer() {
+  const pathname = usePathname();
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterStatus, setNewsletterStatus] = useState(false);
+
+  if (pathname && pathname.startsWith("/admin")) {
+    return null;
+  }
 
   const handleSubscribe = (e) => {
     e.preventDefault();

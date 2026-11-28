@@ -80,6 +80,8 @@ export async function GET(req) {
         users: allItems.filter((i) => i.type === "USER").length,
         builders: allItems.filter((i) => i.type === "BUILDER").length,
         festival: allItems.filter((i) => i.type === "FESTIVAL_OFFER").length,
+        testimonials: allItems.filter((i) => i.type === "TESTIMONIAL").length,
+        bhkLifestyle: allItems.filter((i) => i.type === "BHK_LIFESTYLE").length,
       },
     });
   } catch (error) {
@@ -113,6 +115,32 @@ export async function POST(req) {
         fs.writeFileSync(filePath, JSON.stringify(builders, null, 2), "utf8");
         removeRecycleBinItem(id);
         return NextResponse.json({ ok: true, message: "Builder restored successfully" });
+      }
+    }
+
+    if (type === "TESTIMONIAL") {
+      const items = getRecycleBinItems();
+      const target = items.find((i) => i.id === id);
+      if (target && target.metaData) {
+        const filePath = path.join(process.cwd(), "src", "data", "testimonials.json");
+        const list = JSON.parse(fs.readFileSync(filePath, "utf8") || "[]");
+        list.push(target.metaData);
+        fs.writeFileSync(filePath, JSON.stringify(list, null, 2), "utf8");
+        removeRecycleBinItem(id);
+        return NextResponse.json({ ok: true, message: "Testimonial restored successfully" });
+      }
+    }
+
+    if (type === "BHK_LIFESTYLE") {
+      const items = getRecycleBinItems();
+      const target = items.find((i) => i.id === id);
+      if (target && target.metaData) {
+        const filePath = path.join(process.cwd(), "src", "data", "bhkLifestyle.json");
+        const list = JSON.parse(fs.readFileSync(filePath, "utf8") || "[]");
+        list.push(target.metaData);
+        fs.writeFileSync(filePath, JSON.stringify(list, null, 2), "utf8");
+        removeRecycleBinItem(id);
+        return NextResponse.json({ ok: true, message: "BHK Lifestyle option restored successfully" });
       }
     }
 

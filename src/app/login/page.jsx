@@ -262,10 +262,7 @@ function LoginForm() {
           return;
         }
         setErrors({
-          form:
-            res.status === 401
-              ? "Invalid email or password"
-              : data.error || "Login failed. Please try again.",
+          form: data.error || (res.status === 401 ? "Invalid email or password" : "Login failed. Please try again."),
         });
         return;
       }

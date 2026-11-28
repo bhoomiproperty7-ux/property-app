@@ -32,6 +32,8 @@ const TABS = [
   { id: "PROPERTIES", label: "Other Properties", icon: Building },
   { id: "USERS", label: "Users & Accounts", icon: Users },
   { id: "BUILDERS", label: "Builders", icon: HardHat },
+  { id: "TESTIMONIALS", label: "Testimonials", icon: Sparkles },
+  { id: "BHK_LIFESTYLE", label: "BHK Lifestyle", icon: Home },
   { id: "FESTIVAL", label: "Festival Offers", icon: Sparkles },
 ];
 
@@ -73,6 +75,8 @@ export default function AdminRecycleBinPage() {
       if (activeTab === "PROPERTIES" && item.type !== "PROPERTY") return false;
       if (activeTab === "USERS" && item.type !== "USER") return false;
       if (activeTab === "BUILDERS" && item.type !== "BUILDER") return false;
+      if (activeTab === "TESTIMONIALS" && item.type !== "TESTIMONIAL") return false;
+      if (activeTab === "BHK_LIFESTYLE" && item.type !== "BHK_LIFESTYLE") return false;
       if (activeTab === "FESTIVAL" && item.type !== "FESTIVAL_OFFER") return false;
 
       // Search matching (Title, subtitle, note, deletedBy)

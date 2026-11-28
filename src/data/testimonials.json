@@ -1,0 +1,56 @@
+[
+  {
+    "id": 1,
+    "name": "Rahul Sharma",
+    "role": "Property Buyer",
+    "location": "Gurugram, Haryana",
+    "rating": 5,
+    "initials": "RS",
+    "text": "The property search experience was very smooth. I was able to compare different projects and locations easily before making my decision."
+  },
+  {
+    "id": 2,
+    "name": "Neha Kapoor",
+    "role": "Home Buyer",
+    "location": "Delhi NCR",
+    "rating": 5,
+    "initials": "NK",
+    "text": "I was looking for a property in Gurugram and found the project information very useful. The overall experience was simple and convenient."
+  },
+  {
+    "id": 3,
+    "name": "Amit Verma",
+    "role": "Real Estate Investor",
+    "location": "Noida, Uttar Pradesh",
+    "rating": 5,
+    "initials": "AV",
+    "text": "The wide range of residential and commercial options made it much easier to shortlist properties according to my investment requirements."
+  },
+  {
+    "id": 4,
+    "name": "Priya Malhotra",
+    "role": "Home Buyer",
+    "location": "South Delhi",
+    "rating": 5,
+    "initials": "PM",
+    "text": "The website has a good selection of properties and projects. I particularly liked being able to explore different BHK options and locations."
+  },
+  {
+    "id": 5,
+    "name": "Vikas Gupta",
+    "role": "Property Investor",
+    "location": "Gurugram, Haryana",
+    "rating": 5,
+    "initials": "VG",
+    "text": "A helpful platform for anyone exploring property in Delhi NCR. The project details helped me understand my options before contacting the developer."
+  },
+  {
+    "id": 6,
+    "name": "Ananya Singh",
+    "role": "Property Buyer",
+    "location": "Faridabad, Haryana",
+    "rating": 5,
+    "initials": "AS",
+    "text": "Finding suitable properties became much easier. The categories and project sections made the search experience organised and straightforward."
+  }
+]

@@ -58,9 +58,27 @@ export default async function PropertiesPage({ searchParams }) {
         return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
       });
 
+  // If specific bedroom count was requested and no exact match found, fetch related residential properties (Houses/Flats)
+  let relatedBedroomListings = [];
+  if (sp.bedrooms && !listings.length) {
+    try {
+      const relatedWhere = {
+        status: "APPROVED",
+        propertyType: { in: ["HOUSE", "FLAT"] },
+      };
+      if (sp.city) {
+        relatedWhere.city = { equals: sp.city.trim(), mode: "insensitive" };
+      }
+      const relatedRes = await getAllApprovedListings(relatedWhere);
+      relatedBedroomListings = relatedRes.listings || [];
+    } catch (e) {
+      console.warn("Related bedroom fetch error:", e.message);
+    }
+  }
+
   let fallbackLocationData = null;
   const searchedLoc = sp.city || sp.area || sp.search;
-  if (!listings.length && searchedLoc) {
+  if (!listings.length && !relatedBedroomListings.length && searchedLoc) {
     try {
       fallbackLocationData = await getUserLocationRecommendations(searchedLoc, { limit: 12 });
     } catch (e) {
@@ -237,6 +255,30 @@ export default async function PropertiesPage({ searchParams }) {
               {sortedListings.map((l) => (
                 <PropertyCard key={l.id} listing={l} />
               ))}
+            </div>
+          ) : relatedBedroomListings.length > 0 ? (
+            <div className="space-y-6">
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 shadow-2xs">
+                <div className="flex items-start gap-3.5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-600 text-white shadow-xs">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-xl sm:text-2xl font-bold text-gray-950">
+                      Exact {sp.bedrooms} BHK properties currently unavailable
+                    </h2>
+                    <p className="mt-1 text-xs sm:text-sm font-medium text-amber-900">
+                      Here are related residential properties and homes you might love:
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {relatedBedroomListings.map((l) => (
+                  <PropertyCard key={l.id} listing={l} />
+                ))}
+              </div>
             </div>
           ) : fallbackLocationData && fallbackLocationData.allRecommendations.length > 0 ? (
             <div className="space-y-6">

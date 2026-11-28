@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Star,
@@ -12,72 +12,28 @@ import {
   MessageCircle,
   ShieldCheck,
 } from "lucide-react";
-
-const testimonials = [
-  {
-    id: 1,
-    name: "Rahul Sharma",
-    role: "Property Buyer",
-    location: "Gurugram, Haryana",
-    rating: 5,
-    initials: "RS",
-    text: "The property search experience was very smooth. I was able to compare different projects and locations easily before making my decision.",
-  },
-  {
-    id: 2,
-    name: "Neha Kapoor",
-    role: "Home Buyer",
-    location: "Delhi NCR",
-    rating: 5,
-    initials: "NK",
-    text: "I was looking for a property in Gurugram and found the project information very useful. The overall experience was simple and convenient.",
-  },
-  {
-    id: 3,
-    name: "Amit Verma",
-    role: "Real Estate Investor",
-    location: "Noida, Uttar Pradesh",
-    rating: 5,
-    initials: "AV",
-    text: "The wide range of residential and commercial options made it much easier to shortlist properties according to my investment requirements.",
-  },
-  {
-    id: 4,
-    name: "Priya Malhotra",
-    role: "Home Buyer",
-    location: "South Delhi",
-    rating: 5,
-    initials: "PM",
-    text: "The website has a good selection of properties and projects. I particularly liked being able to explore different BHK options and locations.",
-  },
-  {
-    id: 5,
-    name: "Vikas Gupta",
-    role: "Property Investor",
-    location: "Gurugram, Haryana",
-    rating: 5,
-    initials: "VG",
-    text: "A helpful platform for anyone exploring property in Delhi NCR. The project details helped me understand my options before contacting the developer.",
-  },
-  {
-    id: 6,
-    name: "Ananya Singh",
-    role: "Property Buyer",
-    location: "Faridabad, Haryana",
-    rating: 5,
-    initials: "AS",
-    text: "Finding suitable properties became much easier. The categories and project sections made the search experience organised and straightforward.",
-  },
-];
+import defaultTestimonials from "@/data/testimonials.json";
 
 export default function CustomerTestimonials() {
   const [active, setActive] = useState(0);
+  const [testimonialList, setTestimonialList] = useState(defaultTestimonials);
 
-  const visibleTestimonials = testimonials.slice(active, active + 3);
+  useEffect(() => {
+    fetch("/api/admin/testimonials")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.testimonials) && data.testimonials.length > 0) {
+          setTestimonialList(data.testimonials);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const visibleTestimonials = testimonialList.slice(active, active + 3);
 
   const nextSlide = () => {
     setActive((prev) => {
-      if (prev >= testimonials.length - 3) {
+      if (prev >= testimonialList.length - 3) {
         return 0;
       }
       return prev + 1;
@@ -87,11 +43,13 @@ export default function CustomerTestimonials() {
   const prevSlide = () => {
     setActive((prev) => {
       if (prev <= 0) {
-        return testimonials.length - 3;
+        return Math.max(0, testimonialList.length - 3);
       }
       return prev - 1;
     });
   };
+
+  if (!testimonialList.length) return null;
 
   return (
     <section className="w-full bg-[#f7f6f3] py-16 sm:py-20 lg:py-12">
@@ -225,7 +183,7 @@ export default function CustomerTestimonials() {
 
           {/* Pagination */}
           <div className="flex items-center gap-1.5">
-            {testimonials.slice(0, testimonials.length - 2).map((_, index) => (
+            {testimonialList.slice(0, Math.max(1, testimonialList.length - 2)).map((_, index) => (
               <button
                 key={index}
                 onClick={() => setActive(index)}
