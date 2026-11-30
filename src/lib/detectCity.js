@@ -1,5 +1,5 @@
 /**
- * City-based Auto-Detection Module for Bhoomi
+ * City-based Auto-Detection Module for Yourdreamland
  *
  * Strict Fallback Order:
  * 1. localStorage "userCity" -> source: "saved"
@@ -28,7 +28,7 @@ async function reverseGeocodeWithNominatim(lat, lng) {
       `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&zoom=10&format=json&addressdetails=1`,
       {
         headers: {
-          "User-Agent": "BhoomiRealEstate/2.0 (contact: support@bhoomiproperty.com)",
+          "User-Agent": "YourdreamlandRealEstate/2.0 (contact: support@yourdreamlandproperty.com)",
         },
       }
     );
@@ -201,7 +201,7 @@ export function saveUserCity(cityName) {
       const normalized = normalizeCityName(cityName) || cityName.trim();
       localStorage.setItem(STORAGE_KEY, normalized);
       window.dispatchEvent(
-        new CustomEvent("bhoomi-city-changed", {
+        new CustomEvent("yourdreamland-city-changed", {
           detail: { city: normalized },
         })
       );

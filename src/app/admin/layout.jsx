@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/serverAuth";
 export default async function AdminLayout({ children }) {
   // proxy.js identifies the public admin-login route before this protected
   // layout executes. Every other /admin route requires the admin-only cookie.
-  if ((await headers()).get("x-bhoomi-admin-login") === "1") return children;
+  if ((await headers()).get("x-yourdreamland-admin-login") === "1") return children;
   const auth = await requireAdmin();
   if (!auth.user) redirect("/admin/login");
   const isSuperAdmin = auth.user.role === "SUPER_ADMIN";
@@ -16,7 +16,7 @@ export default async function AdminLayout({ children }) {
       <header className="border-b border-[#fecdd3] bg-white px-6 py-5 lg:px-10 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#c41920]">
-            {isSuperAdmin ? "Bhoomi Super Admin workspace" : "Bhoomi Admin workspace"}
+            {isSuperAdmin ? "Yourdreamland Super Admin workspace" : "Yourdreamland Admin workspace"}
           </p>
           <h1 className="mt-1 font-display text-2xl text-[#180e0f]">
             {isSuperAdmin ? "Super Admin Control Centre" : "Admin Control Centre"}

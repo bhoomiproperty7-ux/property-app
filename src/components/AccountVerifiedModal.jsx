@@ -46,7 +46,7 @@ export default function AccountVerifiedModal() {
         if (isVerified) {
           try {
             const alreadySeen = localStorage.getItem(
-              `bhoomi_verified_popup_seen_${currentUser.id}`
+              `yourdreamland_verified_popup_seen_${currentUser.id}`
             );
             if (!alreadySeen) {
               // Show popup after brief delay for smooth appearance
@@ -67,12 +67,12 @@ export default function AccountVerifiedModal() {
     const handleAuthChange = () => checkVerificationStatus();
     const handleManualShow = () => setIsOpen(true);
 
-    window.addEventListener("bhoomi-auth-changed", handleAuthChange);
-    window.addEventListener("bhoomi-show-verified-popup", handleManualShow);
+    window.addEventListener("yourdreamland-auth-changed", handleAuthChange);
+    window.addEventListener("yourdreamland-show-verified-popup", handleManualShow);
 
     return () => {
-      window.removeEventListener("bhoomi-auth-changed", handleAuthChange);
-      window.removeEventListener("bhoomi-show-verified-popup", handleManualShow);
+      window.removeEventListener("yourdreamland-auth-changed", handleAuthChange);
+      window.removeEventListener("yourdreamland-show-verified-popup", handleManualShow);
     };
   }, [pathname]);
 
@@ -81,7 +81,7 @@ export default function AccountVerifiedModal() {
     setIsOpen(false);
     if (user?.id) {
       try {
-        localStorage.setItem(`bhoomi_verified_popup_seen_${user.id}`, "true");
+        localStorage.setItem(`yourdreamland_verified_popup_seen_${user.id}`, "true");
       } catch {}
     }
   };
@@ -155,7 +155,7 @@ export default function AccountVerifiedModal() {
                   You Are Now Able to Post Property!
                 </h3>
                 <p className="mt-0.5 text-[11px] text-emerald-900/80 leading-relaxed">
-                  Your Bhoomi account is <span className="font-bold text-emerald-800">ACTIVE & VERIFIED</span>. You can now list residential, commercial, or rental properties for free.
+                  Your Yourdreamland account is <span className="font-bold text-emerald-800">ACTIVE & VERIFIED</span>. You can now list residential, commercial, or rental properties for free.
                 </p>
               </div>
             </div>

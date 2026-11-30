@@ -7,7 +7,7 @@ import TrendingProjects from "@/components/Trending-Projects-in-Gurugram";
 import FestivalOffer from "@/components/FestivalOffer";
 import PopularBuilders from "@/components/PopularBuilders";
 import BHKLifestyle from "@/components/BHKLifestyle";
-import WhyChooseBhoomi from "@/components/WhyChooseBhoomi";
+import WhyChooseYourdreamland from "@/components/WhyChooseYourdreamland";
 import CustomerTestimonials from "@/components/CustomerTestimonials";
 import PersonalizedPropertiesSection from "@/components/PersonalizedPropertiesSection";
 import { getApprovedListings, getRecommendedListings, getRotatingSectionsData } from "@/lib/getListings";
@@ -75,7 +75,7 @@ export default async function Page() {
             <TrendingProjects groupedData={rotatingData.trending} />
             <PopularBuilders />
             <BHKLifestyle />
-            <WhyChooseBhoomi />
+            <WhyChooseYourdreamland />
             <CustomerTestimonials />
           </div>
 

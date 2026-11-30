@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Building2, ShieldCheck, Users, Trophy, CheckCircle2, ArrowRight } from "lucide-react";
 
 export const metadata = {
-  title: "About Us | Bhoomi Real Estate",
-  description: "Learn about Bhoomi Real Estate, our vision, mission, and how we help thousands find verified dream properties across India and UAE.",
+  title: "About Us | Yourdreamland Real Estate",
+  description: "Learn about Yourdreamland Real Estate, our vision, mission, and how we help thousands find verified dream properties across India and UAE.",
 };
 
 export default function AboutUsPage() {
@@ -44,13 +44,13 @@ export default function AboutUsPage() {
         <div className="absolute -right-20 -top-20 h-96 w-96 rounded-full border border-[#c41920]/20 blur-3xl pointer-events-none" />
         <div className="mx-auto max-w-6xl relative z-10">
           <p className="inline-block rounded-full bg-[#c41920]/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#ff4d4f]">
-            About Bhoomi Real Estate
+            About Yourdreamland Real Estate
           </p>
           <h1 className="mt-4 font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
             Building trust, delivering <span className="text-[#c41920]">dream homes</span>.
           </h1>
           <p className="mt-6 max-w-2xl text-base sm:text-lg leading-relaxed text-white/70">
-            Founded with a vision to revolutionize the real estate landscape in India and Dubai, Bhoomi Real Estate delivers verified property solutions backed by technology, legal diligence, and human expertise.
+            Founded with a vision to revolutionize the real estate landscape in India and Dubai, Yourdreamland Real Estate delivers verified property solutions backed by technology, legal diligence, and human expertise.
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
             <Link
@@ -120,7 +120,7 @@ export default function AboutUsPage() {
                 Bridging homebuyers and authentic builders since 2019
               </h2>
               <p className="mt-4 text-sm leading-7 text-ink-soft">
-                Bhoomi Real Estate started with a simple belief: finding a home should be exhilarating, not exhausting. In an unorganized market flooded with inaccurate listings, we introduced strict property verification standards, RERA legal checks, and dedicated buyer representation.
+                Yourdreamland Real Estate started with a simple belief: finding a home should be exhilarating, not exhausting. In an unorganized market flooded with inaccurate listings, we introduced strict property verification standards, RERA legal checks, and dedicated buyer representation.
               </p>
               <p className="mt-3 text-sm leading-7 text-ink-soft">
                 Today, our network spans major metropolitan regions including Gurugram, Delhi NCR, Moradabad, Bareilly, and expanding internationally into prime Dubai real estate.
@@ -147,7 +147,7 @@ export default function AboutUsPage() {
               </span>
               <h3 className="mt-4 text-2xl font-bold">Have a property question or want to list with us?</h3>
               <p className="mt-3 text-sm leading-6 text-white/60">
-                Join thousands of verified owners and certified brokers getting high-intent buyers on Bhoomi.
+                Join thousands of verified owners and certified brokers getting high-intent buyers on Yourdreamland.
               </p>
               <div className="mt-8 flex flex-col sm:flex-row gap-4">
                 <Link

@@ -75,7 +75,7 @@ export default function UserActivitySidebar() {
                 LOGIN / REGISTER
               </Link>
               <p className="mt-2 text-center text-[11px] text-gray-400">
-                to access all features on Bhoomi
+                to access all features on Yourdreamland
               </p>
             </>
           )}

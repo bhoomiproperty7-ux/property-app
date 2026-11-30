@@ -46,7 +46,7 @@ export function saveRecycleBinItem({
       deletedBy: {
         id: deletedBy?.id || "admin",
         name: deletedBy?.name || "Admin",
-        email: deletedBy?.email || "admin@bhoomi.com",
+        email: deletedBy?.email || "admin@yourdreamland.com",
         role: deletedBy?.role || "ADMIN",
       },
       note: note || "",

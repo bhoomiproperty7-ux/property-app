@@ -53,11 +53,11 @@ export default function SaveListingButton({ listingId, className = "", iconClass
       loadSavedIds().then(listener);
     };
     listeners.add(listener);
-    window.addEventListener("bhoomi-auth-changed", refreshForAuthChange);
+    window.addEventListener("yourdreamland-auth-changed", refreshForAuthChange);
     loadSavedIds().then(listener);
     return () => {
       listeners.delete(listener);
-      window.removeEventListener("bhoomi-auth-changed", refreshForAuthChange);
+      window.removeEventListener("yourdreamland-auth-changed", refreshForAuthChange);
     };
   }, [listingId]);
 

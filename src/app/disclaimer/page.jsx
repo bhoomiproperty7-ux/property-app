@@ -2,8 +2,8 @@ import Link from "next/link";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
 
 export const metadata = {
-  title: "Disclaimer & RERA Notice | Bhoomi Real Estate",
-  description: "Real estate and regulatory disclaimer regarding property listings, prices, RERA numbers, and builder information on Bhoomi Real Estate.",
+  title: "Disclaimer & RERA Notice | Yourdreamland Real Estate",
+  description: "Real estate and regulatory disclaimer regarding property listings, prices, RERA numbers, and builder information on Yourdreamland Real Estate.",
 };
 
 export default function DisclaimerPage() {
@@ -34,7 +34,7 @@ export default function DisclaimerPage() {
           <div>
             <h2 className="text-xl font-bold text-[#180e0f] mb-3">1. General Information Only</h2>
             <p>
-              The information provided on Bhoomi Real Estate (bhoomi.com) is for informational and guidance purposes only. While we endeavor to keep project details, floor plans, pricing, and availability accurate, the information does not constitute legal advice or an irrevocable financial offer.
+              The information provided on Yourdreamland Real Estate (yourdreamland.com) is for informational and guidance purposes only. While we endeavor to keep project details, floor plans, pricing, and availability accurate, the information does not constitute legal advice or an irrevocable financial offer.
             </p>
           </div>
 

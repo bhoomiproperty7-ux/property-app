@@ -41,7 +41,7 @@ export default function LoginPopupModal() {
 
     // Check if user already dismissed the popup in this session
     try {
-      if (sessionStorage.getItem("bhoomi_login_popup_dismissed") === "true") {
+      if (sessionStorage.getItem("yourdreamland_login_popup_dismissed") === "true") {
         return;
       }
     } catch {
@@ -63,7 +63,7 @@ export default function LoginPopupModal() {
           if (isMounted) {
             // Re-check dismissal before opening
             try {
-              if (sessionStorage.getItem("bhoomi_login_popup_dismissed") === "true") {
+              if (sessionStorage.getItem("yourdreamland_login_popup_dismissed") === "true") {
                 return;
               }
             } catch {}
@@ -100,7 +100,7 @@ export default function LoginPopupModal() {
   function handleClose() {
     setIsOpen(false);
     try {
-      sessionStorage.setItem("bhoomi_login_popup_dismissed", "true");
+      sessionStorage.setItem("yourdreamland_login_popup_dismissed", "true");
     } catch {}
   }
 
@@ -153,10 +153,10 @@ export default function LoginPopupModal() {
       }
 
       setLoginSuccess(true);
-      window.dispatchEvent(new Event("bhoomi-auth-changed"));
+      window.dispatchEvent(new Event("yourdreamland-auth-changed"));
 
       try {
-        sessionStorage.setItem("bhoomi_login_popup_dismissed", "true");
+        sessionStorage.setItem("yourdreamland_login_popup_dismissed", "true");
       } catch {}
 
       setTimeout(() => {
@@ -204,7 +204,7 @@ export default function LoginPopupModal() {
             ₹
           </div>
           <h2 id="login-popup-title" className="font-display text-2xl font-bold tracking-tight">
-            Welcome to Bhoomi
+            Welcome to Yourdreamland
           </h2>
           <p className="mt-1 text-xs text-white/80 leading-relaxed max-w-xs mx-auto">
             Log in to save favorite properties, unlock direct owner contacts & view verified listings.
@@ -219,7 +219,7 @@ export default function LoginPopupModal() {
                 <CheckCircle2 className="h-8 w-8" />
               </div>
               <h3 className="text-lg font-bold text-gray-900">Login Successful!</h3>
-              <p className="text-xs text-gray-500">Welcome back to Bhoomi Real Estate.</p>
+              <p className="text-xs text-gray-500">Welcome back to Yourdreamland Real Estate.</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>

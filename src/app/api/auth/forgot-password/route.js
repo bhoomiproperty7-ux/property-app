@@ -35,9 +35,9 @@ export async function POST(req) {
 
       await sendEmail({
         to: user.email,
-        subject: "Reset Your Bhoomi Password",
+        subject: "Reset Your Yourdreamland Password",
         heading: "Password Reset Request",
-        message: `Hi ${user.name || "there"},\n\nWe received a request to reset your Bhoomi account password.\n\nClick the button below to reset your password. This link will expire in 1 hour.\n\nIf you did not request a password reset, you can safely ignore this email.`,
+        message: `Hi ${user.name || "there"},\n\nWe received a request to reset your Yourdreamland account password.\n\nClick the button below to reset your password. This link will expire in 1 hour.\n\nIf you did not request a password reset, you can safely ignore this email.`,
         action: { label: "Reset Password →", url: resetUrl },
       });
     }

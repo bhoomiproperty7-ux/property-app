@@ -45,9 +45,9 @@ try {
 
   console.log("Sending test OTP email...");
   const info = await transporter.sendMail({
-    from: { name: "Bhoomi Real Estate", address: SMTP_USER },
+    from: { name: "Yourdreamland Real Estate", address: SMTP_USER },
     to: SMTP_USER,
-    subject: "Test OTP - Bhoomi",
+    subject: "Test OTP - Yourdreamland",
     text: "Your test OTP is: 123456. This is a test email.",
     html: "<h2>Test OTP: 123456</h2><p>SMTP is working correctly!</p>",
   });

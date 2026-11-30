@@ -31,10 +31,10 @@ export async function POST(req) {
 
     const greeting = await notifyEmail({
       to: user.email,
-      subject: "Welcome to Bhoomi",
+      subject: "Welcome to Yourdreamland",
       heading: `Welcome, ${user.name || "there"}`,
-      message: "Your email is verified and your Bhoomi account is ready. You can now browse properties and manage your activity from the dashboard.",
-      action: { label: "Log in to Bhoomi", url: `${new URL(req.url).origin}/login` },
+      message: "Your email is verified and your Yourdreamland account is ready. You can now browse properties and manage your activity from the dashboard.",
+      action: { label: "Log in to Yourdreamland", url: `${new URL(req.url).origin}/login` },
     });
     return NextResponse.json({ ok: true, greetingSent: Boolean(greeting?.ok), message: "Email verified successfully. Your account is ready—please log in." });
   } catch (error) {

@@ -13,7 +13,7 @@ import {
   ArrowLeft,
   CheckCircle2,
 } from "lucide-react";
-import BhoomiMark from "@/components/BhoomiMark";
+import YourdreamlandMark from "@/components/YourdreamlandMark";
 
 /* ─────────────────────────────────────────────────────────
    FORGOT PASSWORD PANEL (shown in-place of the login form)
@@ -267,7 +267,7 @@ function LoginForm() {
         return;
       }
 
-      window.dispatchEvent(new Event("bhoomi-auth-changed"));
+      window.dispatchEvent(new Event("yourdreamland-auth-changed"));
       const next = searchParams.get("next") || searchParams.get("redirect");
       router.replace(next?.startsWith("/") ? next : "/dashboard");
       router.refresh();
@@ -295,7 +295,7 @@ function LoginForm() {
         <div className="login-hero-overlay" />
 
         <div className="login-hero-content">
-          <BhoomiMark light />
+          <YourdreamlandMark light />
           <h2 className="login-hero-heading font-display">
             Find Your Perfect Property
           </h2>
@@ -327,7 +327,7 @@ function LoginForm() {
         <div className="login-card">
           {/* Brand mark */}
           <div className="login-card-brand">
-            <BhoomiMark />
+            <YourdreamlandMark />
           </div>
 
           {/* ── Toggle between Login & Forgot Password ── */}

@@ -40,7 +40,7 @@ export default function PropertiesPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="font-display text-3xl font-extrabold text-gray-950">Properties</h2>
-          <p className="mt-1 text-sm text-gray-500">Review and manage every listing across Bhoomi.</p>
+          <p className="mt-1 text-sm text-gray-500">Review and manage every listing across Yourdreamland.</p>
         </div>
         <input
           value={query}

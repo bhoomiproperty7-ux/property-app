@@ -17,7 +17,7 @@ function escapeHtml(value) {
 }
 
 function senderAddress() {
-  const raw = process.env.SMTP_FROM || process.env.SMTP_USER || "bhoomiproperty7@gmail.com";
+  const raw = process.env.SMTP_FROM || process.env.SMTP_USER || "yourdreamlandproperty7@gmail.com";
   const cleaned = raw.replace(/^["']|["']$/g, "").trim();
   const bracketed = cleaned.match(/<([^>]+)>/);
   return bracketed ? bracketed[1].trim() : cleaned;
@@ -90,7 +90,7 @@ export async function sendEmail({ to, subject, heading, message, action }) {
   try {
     const t = getTransporter();
     const info = await t.sendMail({
-      from: { name: "Bhoomi Real Estate", address: fromEmail },
+      from: { name: "Yourdreamland Real Estate", address: fromEmail },
       to,
       subject,
       text: `${heading}\n\n${message}${
@@ -98,12 +98,12 @@ export async function sendEmail({ to, subject, heading, message, action }) {
       }`,
       html: `
         <main style="max-width:560px;margin:auto;padding:32px;font-family:Arial,sans-serif;color:#180e0f;background:#fff9f9;border:1px solid #fecdd3;border-radius:20px">
-          <div style="display:inline-block;background:#c41920;color:#ffffff;font-size:18px;font-weight:bold;padding:8px 14px;border-radius:10px;margin-bottom:16px">₹ BHOOMI</div>
+          <div style="display:inline-block;background:#c41920;color:#ffffff;font-size:18px;font-weight:bold;padding:8px 14px;border-radius:10px;margin-bottom:16px">₹ YOURDREAMLAND</div>
           <h1 style="margin:0 0 16px;color:#8e1016;font-size:22px">${safeHeading}</h1>
           <div style="line-height:1.6;font-size:14px;color:#374151">${formattedMessage}</div>
           ${actionHtml}
           <div style="margin-top:32px;padding-top:16px;border-top:1px solid #fecdd3;color:#9ca3af;font-size:12px">
-            Bhoomi Real Estate · Verified Properties Across India
+            Yourdreamland Real Estate · Verified Properties Across India
           </div>
         </main>
       `,
@@ -151,15 +151,15 @@ export async function sendAdminNewUserNotification({ user, userCount, origin }) 
     const t = getTransporter();
     const fromEmail = senderAddress();
     const info = await t.sendMail({
-      from: { name: "Bhoomi Real Estate", address: fromEmail },
+      from: { name: "Yourdreamland Real Estate", address: fromEmail },
       to: adminEmail,
       subject: `🎉 New User #${userCount} Registered – ${user.name}`,
       text: `New user registration!\n\nUser #${userCount}\nName: ${user.name}\nEmail: ${user.email}\nPhone: ${user.phone}\nRole: ${roleLabel}\n\nView in admin panel: ${origin}/admin/users`,
       html: `
         <main style="max-width:560px;margin:auto;padding:32px;font-family:Arial,sans-serif;color:#180e0f;background:#fff9f9;border:1px solid #fecdd3;border-radius:20px">
-          <div style="display:inline-block;background:#c41920;color:#ffffff;font-size:18px;font-weight:bold;padding:8px 14px;border-radius:10px;margin-bottom:16px">₹ BHOOMI</div>
+          <div style="display:inline-block;background:#c41920;color:#ffffff;font-size:18px;font-weight:bold;padding:8px 14px;border-radius:10px;margin-bottom:16px">₹ YOURDREAMLAND</div>
           <h1 style="margin:0 0 8px;color:#8e1016;font-size:22px">🎉 New User Registered!</h1>
-          <p style="margin:0 0 24px;color:#6b7280;font-size:14px">A new user just created an account on Bhoomi.</p>
+          <p style="margin:0 0 24px;color:#6b7280;font-size:14px">A new user just created an account on Yourdreamland.</p>
 
           <div style="background:#ffffff;border:1px solid #fecdd3;border-radius:14px;padding:20px;margin-bottom:24px">
             <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
@@ -202,7 +202,7 @@ export async function sendAdminNewUserNotification({ user, userCount, origin }) 
           </p>
 
           <div style="margin-top:32px;padding-top:16px;border-top:1px solid #fecdd3;color:#9ca3af;font-size:12px">
-            Bhoomi Real Estate · Admin Notification · Verified Properties Across India
+            Yourdreamland Real Estate · Admin Notification · Verified Properties Across India
           </div>
         </main>
       `,
@@ -233,9 +233,9 @@ export async function sendAccountVerifiedEmail({ user, origin }) {
   const appOrigin = origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   return notifyEmail({
     to: user.email,
-    subject: "🎉 Congratulations! Your Bhoomi Account is Verified by Admin",
+    subject: "🎉 Congratulations! Your Yourdreamland Account is Verified by Admin",
     heading: "Account Verified Successfully!",
-    message: `Hello ${user.name || "User"},\n\nGreat news! Your account and identity documents have been reviewed and approved by the Bhoomi administration team. Your account is now ACTIVE and verified.\n\nYou are now fully eligible to post, manage, and showcase property listings on Bhoomi.\n\nClick the button below to get started:`,
+    message: `Hello ${user.name || "User"},\n\nGreat news! Your account and identity documents have been reviewed and approved by the Yourdreamland administration team. Your account is now ACTIVE and verified.\n\nYou are now fully eligible to post, manage, and showcase property listings on Yourdreamland.\n\nClick the button below to get started:`,
     action: {
       label: "Post Property Now →",
       url: `${appOrigin}/post-property`,
@@ -252,9 +252,9 @@ export async function sendAccountRejectedEmail({ user, reason, origin }) {
   const formattedReason = reason ? `\n\nReason given by admin:\n"${reason}"` : "";
   return notifyEmail({
     to: user.email,
-    subject: "⚠️ Bhoomi Account Verification Status: Rejected",
+    subject: "⚠️ Yourdreamland Account Verification Status: Rejected",
     heading: "Account Verification Update",
-    message: `Hello ${user.name || "User"},\n\nYour identity verification for your Bhoomi account has been reviewed and rejected by the administration team.${formattedReason}\n\nPlease log in to your account to review your profile and submit updated, valid documents for re-verification.`,
+    message: `Hello ${user.name || "User"},\n\nYour identity verification for your Yourdreamland account has been reviewed and rejected by the administration team.${formattedReason}\n\nPlease log in to your account to review your profile and submit updated, valid documents for re-verification.`,
     action: {
       label: "Review Your Profile →",
       url: `${appOrigin}/login`,
@@ -270,14 +270,14 @@ export async function sendDocumentVerifiedEmail({ user, documentType, allVerifie
   const appOrigin = origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const docName = DOC_NAMES[documentType] || documentType || "Identity Document";
   const allActiveNote = allVerified
-    ? "\n\n🎉 All required verification documents have now been approved! Your Bhoomi account is now ACTIVE and fully verified."
+    ? "\n\n🎉 All required verification documents have now been approved! Your Yourdreamland account is now ACTIVE and fully verified."
     : "\n\nOur team is reviewing any remaining documents. You will receive an update once all documents are processed.";
 
   return notifyEmail({
     to: user.email,
-    subject: `✅ Your ${docName} Has Been Verified - Bhoomi`,
+    subject: `✅ Your ${docName} Has Been Verified - Yourdreamland`,
     heading: "Document Verified Successfully",
-    message: `Hello ${user.name || "User"},\n\nYour uploaded ${docName} has been reviewed and successfully VERIFIED by the Bhoomi admin team.${allActiveNote}`,
+    message: `Hello ${user.name || "User"},\n\nYour uploaded ${docName} has been reviewed and successfully VERIFIED by the Yourdreamland admin team.${allActiveNote}`,
     action: {
       label: allVerified ? "Post Property Now →" : "View Dashboard →",
       url: allVerified ? `${appOrigin}/post-property` : `${appOrigin}/dashboard`,
@@ -296,9 +296,9 @@ export async function sendDocumentRejectedEmail({ user, documentType, reason, or
 
   return notifyEmail({
     to: user.email,
-    subject: `⚠️ Action Required: Your ${docName} Was Rejected - Bhoomi`,
+    subject: `⚠️ Action Required: Your ${docName} Was Rejected - Yourdreamland`,
     heading: "Document Verification Update",
-    message: `Hello ${user.name || "User"},\n\nYour uploaded ${docName} could not be verified by the admin team.${formattedReason}\n\nPlease log in to your Bhoomi dashboard and re-upload a clear, valid copy of this document to complete your account verification.`,
+    message: `Hello ${user.name || "User"},\n\nYour uploaded ${docName} could not be verified by the admin team.${formattedReason}\n\nPlease log in to your Yourdreamland dashboard and re-upload a clear, valid copy of this document to complete your account verification.`,
     action: {
       label: "Re-Upload Document →",
       url: `${appOrigin}/dashboard`,
@@ -318,9 +318,9 @@ export async function sendPropertyStatusEmail({ owner, listing, status, reason, 
   if (status === "APPROVED" || status === "ACTIVE") {
     return notifyEmail({
       to: owner.email,
-      subject: `🎉 Property Listing Approved: ${title} - Bhoomi`,
+      subject: `🎉 Property Listing Approved: ${title} - Yourdreamland`,
       heading: "Property Listing Approved!",
-      message: `Hello ${owner.name || "Property Owner"},\n\nGreat news! Your property listing "${title}"${location ? ` located in ${location}` : ""} has been reviewed and APPROVED by the Bhoomi administration team.\n\nIt is now live on our platform and visible to verified buyers and tenants across India.`,
+      message: `Hello ${owner.name || "Property Owner"},\n\nGreat news! Your property listing "${title}"${location ? ` located in ${location}` : ""} has been reviewed and APPROVED by the Yourdreamland administration team.\n\nIt is now live on our platform and visible to verified buyers and tenants across India.`,
       action: {
         label: "View Your Listing →",
         url: `${appOrigin}/properties/${listing.id}`,
@@ -332,7 +332,7 @@ export async function sendPropertyStatusEmail({ owner, listing, status, reason, 
     const formattedReason = reason ? `\n\nReason for rejection:\n"${reason}"` : "";
     return notifyEmail({
       to: owner.email,
-      subject: `⚠️ Property Listing Review: ${title} - Bhoomi`,
+      subject: `⚠️ Property Listing Review: ${title} - Yourdreamland`,
       heading: "Property Listing Needs Attention",
       message: `Hello ${owner.name || "Property Owner"},\n\nYour property listing "${title}"${location ? ` located in ${location}` : ""} was reviewed by the administration team and could not be approved at this time.${formattedReason}\n\nPlease check your property details, description, pricing, or photos to ensure they comply with our platform guidelines.`,
       action: {
@@ -354,9 +354,9 @@ export async function sendAccountDeletedEmail({ user, note, origin }) {
   const formattedNote = note ? `\n\nAdmin note: "${note}"` : "";
   return notifyEmail({
     to: user.email,
-    subject: "⚠️ Notice: Your Bhoomi Account Has Been Removed",
+    subject: "⚠️ Notice: Your Yourdreamland Account Has Been Removed",
     heading: "Account Removed",
-    message: `Hello ${user.name || "User"},\n\nThis is an automated notice that your Bhoomi account (${user.email}) has been removed by the platform administration.${formattedNote}\n\nIf you believe this was done in error or if you have questions, please contact our support team.`,
+    message: `Hello ${user.name || "User"},\n\nThis is an automated notice that your Yourdreamland account (${user.email}) has been removed by the platform administration.${formattedNote}\n\nIf you believe this was done in error or if you have questions, please contact our support team.`,
     action: {
       label: "Contact Support →",
       url: `${appOrigin}/contact`,

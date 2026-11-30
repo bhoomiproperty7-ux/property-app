@@ -1,5 +1,5 @@
 /**
- * Fixed list of standard cities supported by Bhoomi.
+ * Fixed list of standard cities supported by Yourdreamland.
  * Helps prevent spelling mismatches, handles normalization and proximity suggestions.
  */
 

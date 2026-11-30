@@ -28,7 +28,7 @@ export async function POST(req) {
     const type = body.type || (body.listingId ? "PROPERTY" : "CONTACT");
     const rawMessage = body.message || body.notes || "";
     const senderName = String(body.name || user?.name || "Website Visitor").trim();
-    const senderEmail = String(body.email || user?.email || "no-email@bhoomi.com").trim().toLowerCase();
+    const senderEmail = String(body.email || user?.email || "no-email@yourdreamland.com").trim().toLowerCase();
     const senderPhone = String(body.phone || user?.phone || "").replace(/\D/g, "").slice(0, 10);
 
     // Role-based protection: LOAN inquiry / EMI calculations can only be submitted by authenticated BUYERs

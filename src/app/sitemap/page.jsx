@@ -2,8 +2,8 @@ import Link from "next/link";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 
 export const metadata = {
-  title: "Sitemap | Bhoomi Real Estate",
-  description: "Browse the complete directory of pages, property categories, cities, and services on Bhoomi Real Estate.",
+  title: "Sitemap | Yourdreamland Real Estate",
+  description: "Browse the complete directory of pages, property categories, cities, and services on Yourdreamland Real Estate.",
 };
 
 export default function SitemapPage() {
@@ -17,7 +17,7 @@ export default function SitemapPage() {
         { name: "Featured Projects", href: "/projects" },
         { name: "Post Your Property (Free)", href: "/post-property" },
         { name: "Cities Directory", href: "/cities" },
-        { name: "About Bhoomi", href: "/about-us" },
+        { name: "About Yourdreamland", href: "/about-us" },
         { name: "Contact & Helpline", href: "/contact-us" },
       ],
     },
@@ -77,7 +77,7 @@ export default function SitemapPage() {
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
           </Link>
           <h1 className="font-display text-3xl sm:text-4xl font-bold">Website Sitemap</h1>
-          <p className="mt-2 text-sm text-white/60">An organized directory of all pages and resources across Bhoomi Real Estate.</p>
+          <p className="mt-2 text-sm text-white/60">An organized directory of all pages and resources across Yourdreamland Real Estate.</p>
         </div>
       </section>
 

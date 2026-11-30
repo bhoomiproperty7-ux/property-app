@@ -56,9 +56,9 @@ export default function RecommendedProperties({ listings = [], error = false }) 
       }
     };
 
-    window.addEventListener("bhoomi-city-changed", handleCityChanged);
+    window.addEventListener("yourdreamland-city-changed", handleCityChanged);
     return () => {
-      window.removeEventListener("bhoomi-city-changed", handleCityChanged);
+      window.removeEventListener("yourdreamland-city-changed", handleCityChanged);
     };
   }, [listings]);
 

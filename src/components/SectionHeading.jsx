@@ -1,4 +1,4 @@
-export default function SectionHeading({ eyebrow = "Discover Bhoomi", title, description, action }) {
+export default function SectionHeading({ eyebrow = "Discover Yourdreamland", title, description, action }) {
   return <div className="mb-7 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
     <div className="min-w-0">
       <p className="mb-2 text-xs font-semibold uppercase tracking-[.16em] text-green-700">{eyebrow}</p>

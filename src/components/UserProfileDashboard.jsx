@@ -43,7 +43,7 @@ export default function UserProfileDashboard() {
   // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
   useEffect(() => { load().catch(() => setError("We could not load your dashboard. Please refresh and try again.")); }, []);
   const selectSection = (key) => { setSection(key); setMenu(false); setNotice(""); };
-  const saveProfile = async (event) => { event.preventDefault(); setError(""); const r = await fetch("/api/profile", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) }); const data = await r.json(); if (!r.ok) return setError(data.error || "Could not save your profile"); setProfile(data.user); setForm({ ...blank, ...data.user }); setEditing(false); setNotice("Profile updated successfully."); window.dispatchEvent(new Event("bhoomi-location-changed")); router.refresh(); };
+  const saveProfile = async (event) => { event.preventDefault(); setError(""); const r = await fetch("/api/profile", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) }); const data = await r.json(); if (!r.ok) return setError(data.error || "Could not save your profile"); setProfile(data.user); setForm({ ...blank, ...data.user }); setEditing(false); setNotice("Profile updated successfully."); window.dispatchEvent(new Event("yourdreamland-location-changed")); router.refresh(); };
   const removeSaved = async (id) => { const r = await fetch(`/api/profile/saved-properties?listingId=${encodeURIComponent(id)}`, { method: "DELETE", credentials: "include" }); if (r.ok) { setSaved((items) => items.filter((item) => item.id !== id)); setCounts((value) => ({ ...value, saved: Math.max(0, value.saved - 1) })); setNotice("Property removed from saved properties."); } };
   const deleteListing = async (id) => { if (!window.confirm("Delete this property listing?")) return; const r = await fetch(`/api/listings/${id}`, { method: "DELETE", credentials: "include" }); if (r.ok) { setPosted((items) => items.filter((item) => item.id !== id)); setCounts((value) => ({ ...value, posted: Math.max(0, value.posted - 1) })); } else setError("Could not delete the listing."); };
   const logout = async () => { await fetch("/api/auth/logout", { method: "POST", credentials: "include" }); router.push("/"); router.refresh(); };
@@ -71,7 +71,7 @@ export default function UserProfileDashboard() {
             {section === "overview" && (
               <>
                 <div className="rounded-2xl border border-green-200 bg-white p-6 text-gray-900 shadow-sm sm:p-8">
-                  <p className="text-xs font-bold uppercase tracking-[.18em] text-green-700">Your Bhoomi Account</p>
+                  <p className="text-xs font-bold uppercase tracking-[.18em] text-green-700">Your Yourdreamland Account</p>
                   <h1 className="mt-2 font-display text-3xl font-extrabold text-gray-950 sm:text-4xl">Welcome back, {profile.name.split(" ")[0]}</h1>
                   <p className="mt-2 text-sm text-gray-500">Manage your Saved properties, documents, and listings from your personal dashboard.</p>
                 </div>

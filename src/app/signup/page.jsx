@@ -21,7 +21,7 @@ import {
   Home,
   Check,
 } from "lucide-react";
-import BhoomiMark from "@/components/BhoomiMark";
+import YourdreamlandMark from "@/components/YourdreamlandMark";
 import LocationAutocomplete from "@/components/LocationAutocomplete";
 
 /* ── Password strength helper (cosmetic only — does NOT change backend rules) ── */
@@ -273,12 +273,12 @@ export default function SignupPage() {
         <div className="login-hero-overlay" />
 
         <div className="login-hero-content">
-          <BhoomiMark light />
+          <YourdreamlandMark light />
           <h2 className="login-hero-heading font-display">
             Start Your Property Journey
           </h2>
           <p className="login-hero-sub">
-            Create your Bhoomi account to save properties, shortlist your
+            Create your Yourdreamland account to save properties, shortlist your
             favourites, post listings, and manage your property journey from one
             place.
           </p>
@@ -306,13 +306,13 @@ export default function SignupPage() {
         <div className="login-card signup-card">
           {/* Brand (mobile only) */}
           <div className="login-card-brand">
-            <BhoomiMark />
+            <YourdreamlandMark />
           </div>
 
           <div className="login-card-header">
             <h1 className="login-card-title font-display">Create Your Account</h1>
             <p className="login-card-subtitle">
-              Join Bhoomi and find the right property for you.
+              Join Yourdreamland and find the right property for you.
             </p>
           </div>
 
@@ -495,7 +495,7 @@ export default function SignupPage() {
                     </p>
                   )}
                   <p className="mt-1 text-[11px] text-gray-400">
-                    Bhoomi personalizes your homepage and recommendations based on this location.
+                    Yourdreamland personalizes your homepage and recommendations based on this location.
                   </p>
                 </div>
 

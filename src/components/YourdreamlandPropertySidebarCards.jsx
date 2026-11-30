@@ -21,7 +21,7 @@ import {
   Clock,
 } from "lucide-react";
 
-export default function BhoomiPropertySidebarCards({ price, title, city, area, showOnlyTrends = false, showOnlyAssurance = false }) {
+export default function YourdreamlandPropertySidebarCards({ price, title, city, area, showOnlyTrends = false, showOnlyAssurance = false }) {
   if (showOnlyTrends) {
     return (
       <div className="space-y-6">
@@ -71,7 +71,7 @@ export default function BhoomiPropertySidebarCards({ price, title, city, area, s
           </div>
         </div>
 
-        {/* ── CARD 2: BHOOMI ZERO BROKERAGE & BUYER PROTECTION ── */}
+        {/* ── CARD 2: YOURDREAMLAND ZERO BROKERAGE & BUYER PROTECTION ── */}
         <div className="rounded-3xl border border-gray-200/90 bg-gradient-to-br from-white via-slate-50/50 to-gray-50 p-6 shadow-sm transition hover:shadow-md">
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div className="flex items-center gap-2">
@@ -129,7 +129,7 @@ export default function BhoomiPropertySidebarCards({ price, title, city, area, s
   if (showOnlyAssurance) {
     return (
       <div className="space-y-6">
-        {/* ── CARD: BHOOMI VERIFIED TITLE & LEGAL INSPECTION ── */}
+        {/* ── CARD: YOURDREAMLAND VERIFIED TITLE & LEGAL INSPECTION ── */}
         <div className="rounded-3xl border border-gray-200/90 bg-white p-6 shadow-sm">
           <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
@@ -165,7 +165,7 @@ export default function BhoomiPropertySidebarCards({ price, title, city, area, s
           </div>
 
           <p className="mt-3.5 text-[11px] text-gray-600 leading-relaxed font-medium">
-            Bhoomi's legal advisory team inspects government records, Khasra numbers, and development permissions for maximum buyer security.
+            Yourdreamland's legal advisory team inspects government records, Khasra numbers, and development permissions for maximum buyer security.
           </p>
         </div>
       </div>
@@ -219,7 +219,7 @@ export default function BhoomiPropertySidebarCards({ price, title, city, area, s
         </div>
       </div>
 
-      {/* ── CARD 2: BHOOMI VERIFIED TITLE & LEGAL INSPECTION ── */}
+      {/* ── CARD 2: YOURDREAMLAND VERIFIED TITLE & LEGAL INSPECTION ── */}
       <div className="rounded-3xl border border-gray-200/90 bg-white p-6 shadow-sm">
         <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
@@ -255,16 +255,16 @@ export default function BhoomiPropertySidebarCards({ price, title, city, area, s
         </div>
 
         <p className="mt-3.5 text-[11px] text-gray-600 leading-relaxed font-medium">
-          Bhoomi's legal advisory team inspects government records, Khasra numbers, and development permissions for maximum buyer security.
+          Yourdreamland's legal advisory team inspects government records, Khasra numbers, and development permissions for maximum buyer security.
         </p>
       </div>
 
-      {/* ── CARD 3: WHY BUY THROUGH BHOOMI ── */}
+      {/* ── CARD 3: WHY BUY THROUGH YOURDREAMLAND ── */}
       <div className="rounded-3xl border border-red-100 bg-gradient-to-br from-[#fff7f7] via-white to-[#fff0f1] p-6 shadow-sm">
         <div className="flex items-center gap-2 mb-3">
           <Award className="h-5 w-5 text-[#c41920]" />
           <h3 className="font-bold text-sm text-[#180e0f]">
-            The Bhoomi Advantage
+            The Yourdreamland Advantage
           </h3>
         </div>
 

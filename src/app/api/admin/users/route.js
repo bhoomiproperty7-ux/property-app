@@ -91,9 +91,9 @@ export async function PATCH(req) {
     const origin = req.headers.get("origin") || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3001";
     const emailResult = await notifyEmail({
       to: target.email,
-      subject: "🎉 Your Bhoomi Account is Verified by Admin - Start Posting Properties!",
+      subject: "🎉 Your Yourdreamland Account is Verified by Admin - Start Posting Properties!",
       heading: "Account Verified Successfully!",
-      message: `Hello ${target.name || "User"},\n\nGreat news! Your account and identity documents have been reviewed and approved by the administrator. Your Bhoomi account is ACTIVE and verified.\n\nYou are now fully eligible to post and manage property listings on Bhoomi for FREE.\n\nClick the button below to start posting your properties:`,
+      message: `Hello ${target.name || "User"},\n\nGreat news! Your account and identity documents have been reviewed and approved by the administrator. Your Yourdreamland account is ACTIVE and verified.\n\nYou are now fully eligible to post and manage property listings on Yourdreamland for FREE.\n\nClick the button below to start posting your properties:`,
       action: {
         label: "Post Property Now",
         url: `${origin}/post-property`,

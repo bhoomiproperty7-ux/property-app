@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Calculator, ShieldCheck } from "lucide-react";
 
 export const metadata = {
-  title: "EMI Calculator & Home Loan Estimator | Bhoomi",
+  title: "EMI Calculator & Home Loan Estimator | Yourdreamland",
   description: "Calculate your monthly home loan EMI, interest breakdown, and explore pre-approved offers.",
 };
 

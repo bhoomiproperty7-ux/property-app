@@ -2,8 +2,8 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 export const metadata = {
-  title: "Terms & Conditions | Bhoomi Real Estate",
-  description: "Review the Terms and Conditions governing the use of Bhoomi Real Estate website, property listings, and brokerage advisory.",
+  title: "Terms & Conditions | Yourdreamland Real Estate",
+  description: "Review the Terms and Conditions governing the use of Yourdreamland Real Estate website, property listings, and brokerage advisory.",
 };
 
 export default function TermsAndConditionsPage() {
@@ -27,7 +27,7 @@ export default function TermsAndConditionsPage() {
           <div>
             <h2 className="text-xl font-bold text-[#180e0f] mb-3">1. Agreement to Terms</h2>
             <p>
-              By accessing, browsing, or utilizing Bhoomi Real Estate ("bhoomi.com", "we", "our"), you agree to be bound by these Terms and Conditions. If you do not agree to all terms, you must refrain from using the platform.
+              By accessing, browsing, or utilizing Yourdreamland Real Estate ("yourdreamland.com", "we", "our"), you agree to be bound by these Terms and Conditions. If you do not agree to all terms, you must refrain from using the platform.
             </p>
           </div>
 
@@ -44,7 +44,7 @@ export default function TermsAndConditionsPage() {
           <div>
             <h2 className="text-xl font-bold text-[#180e0f] mb-3">3. Broker & Agent Verification</h2>
             <p>
-              Brokers and agencies operating on our platform must complete profile verification and adhere to local real estate regulatory guidelines. Bhoomi reserves the right to suspend any broker account involved in fraudulent or unethical dealings.
+              Brokers and agencies operating on our platform must complete profile verification and adhere to local real estate regulatory guidelines. Yourdreamland reserves the right to suspend any broker account involved in fraudulent or unethical dealings.
             </p>
           </div>
 

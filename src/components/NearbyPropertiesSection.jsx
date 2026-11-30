@@ -65,10 +65,10 @@ export default function NearbyPropertiesSection() {
       }
     };
 
-    window.addEventListener("bhoomi-city-changed", handleCityChanged);
+    window.addEventListener("yourdreamland-city-changed", handleCityChanged);
     return () => {
       isMounted = false;
-      window.removeEventListener("bhoomi-city-changed", handleCityChanged);
+      window.removeEventListener("yourdreamland-city-changed", handleCityChanged);
     };
   }, []);
 

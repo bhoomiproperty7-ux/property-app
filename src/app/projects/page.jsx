@@ -4,7 +4,7 @@ import { getApprovedListings } from "@/lib/getListings";
 import PropertyCard from "@/components/PropertyCard";
 
 export const metadata = {
-  title: "New Projects & Developments | Bhoomi Real Estate",
+  title: "New Projects & Developments | Yourdreamland Real Estate",
   description: "Discover new launch projects, luxury residential towers, commercial hubs and plotted developments across India and Dubai.",
 };
 

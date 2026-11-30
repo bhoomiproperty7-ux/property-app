@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Lock, Eye, EyeOff, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
-import BhoomiMark from "@/components/BhoomiMark";
+import YourdreamlandMark from "@/components/YourdreamlandMark";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -24,7 +24,7 @@ function ResetPasswordForm() {
       <main className="login-page-shell">
         <div className="login-form-panel">
           <div className="login-card" style={{ textAlign: "center" }}>
-            <BhoomiMark />
+            <YourdreamlandMark />
             <h1 className="login-card-title font-display" style={{ marginTop: "1rem" }}>
               Invalid Link
             </h1>
@@ -108,7 +108,7 @@ function ResetPasswordForm() {
       <div className="login-form-panel">
         <div className="login-card">
           <div className="login-card-brand">
-            <BhoomiMark />
+            <YourdreamlandMark />
           </div>
           <div className="login-card-header">
             <h1 className="login-card-title font-display">Set New Password</h1>

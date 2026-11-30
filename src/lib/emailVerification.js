@@ -29,9 +29,9 @@ export async function sendEmailVerificationOtp({ user, origin }) {
 
   const result = await notifyEmail({
     to: user.email,
-    subject: "Your Bhoomi email verification code",
+    subject: "Your Yourdreamland email verification code",
     heading: "Verify your email address",
-    message: `Hello ${user.name || "there"},\n\nYour Bhoomi verification code is ${otp}. It expires in 10 minutes. Do not share this code with anyone.`,
+    message: `Hello ${user.name || "there"},\n\nYour Yourdreamland verification code is ${otp}. It expires in 10 minutes. Do not share this code with anyone.`,
     action: { label: "Verify your email", url: `${origin}/verify-email?email=${encodeURIComponent(user.email)}` },
   });
 

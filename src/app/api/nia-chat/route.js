@@ -18,7 +18,7 @@ import {
   COMMERCIAL_USAGE_OPTIONS,
   CONTACT_METHOD_OPTIONS,
   HOW_TO_CONTACT_OPTIONS,
-  BHOOMI_KNOWLEDGE,
+  YOURDREAMLAND_KNOWLEDGE,
 } from "@/lib/niaEngine";
 
 export async function POST(req) {
@@ -87,7 +87,7 @@ export async function POST(req) {
 
       return NextResponse.json({
         ok: true,
-        reply: "Hi! I'm Nia, your Bhoomi AI assistant. 👋 I can help you find verified properties across India, check prices, connect with dealers, or submit customized requirements.\n\nWhat are you looking to do today?",
+        reply: "Hi! I'm Nia, your Yourdreamland AI assistant. 👋 I can help you find verified properties across India, check prices, connect with dealers, or submit customized requirements.\n\nWhat are you looking to do today?",
         quickReplies: [
           { label: "Buy a Property", action: "select_purpose", payload: { purpose: "SALE", label: "Buy" } },
           { label: "Rent a Property", action: "select_purpose", payload: { purpose: "RENT", label: "Rent" } },
@@ -104,7 +104,7 @@ export async function POST(req) {
     if (action === "sell_property") {
       return NextResponse.json({
         ok: true,
-        reply: "Listing your property on Bhoomi is 100% free and easy! You can post verified plots, flats, houses, shops, or commercial properties in under 2 minutes.",
+        reply: "Listing your property on Yourdreamland is 100% free and easy! You can post verified plots, flats, houses, shops, or commercial properties in under 2 minutes.",
         quickReplies: [
           { label: "Go to Post Property →", url: "/post-property" },
           { label: "I want to Buy instead", action: "select_purpose", payload: { purpose: "SALE", label: "Buy" } },
@@ -470,7 +470,7 @@ Preferred Contact Method: ${state.contactMethod || "WhatsApp"}`;
 
         return NextResponse.json({
           ok: true,
-          reply: `🎉 **Dealer Request Successfully Submitted!**\n\nThank you, **${state.contactName || "User"}**! Your customized property request for **${state.selectedPropertyTypeLabel} in ${state.selectedLocation}** has been registered with Bhoomi's regional dealer network.\n\nOur verified dealer will connect with you via **${state.contactMethod}** on **+91 ${cleanPhone}** shortly with curated matching properties.`,
+          reply: `🎉 **Dealer Request Successfully Submitted!**\n\nThank you, **${state.contactName || "User"}**! Your customized property request for **${state.selectedPropertyTypeLabel} in ${state.selectedLocation}** has been registered with Yourdreamland's regional dealer network.\n\nOur verified dealer will connect with you via **${state.contactMethod}** on **+91 ${cleanPhone}** shortly with curated matching properties.`,
           quickReplies: [
             { label: "Browse Current Properties", action: "reset" },
             { label: "How to Contact Dealer", action: "start_contact_dealer_flow" },
@@ -502,7 +502,7 @@ Preferred Contact Method: ${state.contactMethod || "WhatsApp"}`;
 
       return NextResponse.json({
         ok: true,
-        reply: "Of course! You can connect with a property dealer or owner directly through Bhoomi. Let me guide you.\n\nHow would you like to connect?",
+        reply: "Of course! You can connect with a property dealer or owner directly through Yourdreamland. Let me guide you.\n\nHow would you like to connect?",
         quickReplies: [
           ...HOW_TO_CONTACT_OPTIONS,
           { label: "← Back to Main Menu", action: "reset" },
@@ -537,7 +537,7 @@ Preferred Contact Method: ${state.contactMethod || "WhatsApp"}`;
 
       return NextResponse.json({
         ok: true,
-        reply: "Have you already selected a property on Bhoomi?\n\nIf yes, please share the **Property Title**, **Listing Link**, or **Listing ID** so I can connect you with its assigned dealer.",
+        reply: "Have you already selected a property on Yourdreamland?\n\nIf yes, please share the **Property Title**, **Listing Link**, or **Listing ID** so I can connect you with its assigned dealer.",
         quickReplies: [
           { label: "Browse Properties First", action: "reset" },
           { label: "Find Dealers by City Instead", action: "find_dealers_by_location" },
@@ -555,7 +555,7 @@ Preferred Contact Method: ${state.contactMethod || "WhatsApp"}`;
 
       return NextResponse.json({
         ok: true,
-        reply: `Every property on Bhoomi features a verified **"Contact Owner"** section on its details page.\n\nHere is how to reach the owner:\n1. Open any property details page.\n2. In the right-hand sidebar, you will see the **Owner Profile** with a **Verified Owner** badge.\n3. Click **"Get Best Quote on WhatsApp"** for instant chat, or click **"Call Now"** / **"Schedule Visit"**.\n\n*Note: To protect your privacy and ensure safety, all owner connections are verified by Bhoomi with zero brokerage.*`,
+        reply: `Every property on Yourdreamland features a verified **"Contact Owner"** section on its details page.\n\nHere is how to reach the owner:\n1. Open any property details page.\n2. In the right-hand sidebar, you will see the **Owner Profile** with a **Verified Owner** badge.\n3. Click **"Get Best Quote on WhatsApp"** for instant chat, or click **"Call Now"** / **"Schedule Visit"**.\n\n*Note: To protect your privacy and ensure safety, all owner connections are verified by Yourdreamland with zero brokerage.*`,
         quickReplies: [
           { label: "Search Properties Now", action: "select_purpose", payload: { purpose: "SALE", label: "Buy" } },
           { label: "Find Dealers in My Area", action: "find_dealers_by_location" },
@@ -607,9 +607,9 @@ Preferred Contact Method: ${state.contactMethod || "WhatsApp"}`;
 
         return NextResponse.json({
           ok: true,
-          reply: `Here are verified dealers and authorized advisors serving **${targetCity}**:\n\n${dealerCards}\n\nYou can connect directly via Bhoomi Helpline (+91 74174 99974) or submit a custom dealer request.`,
+          reply: `Here are verified dealers and authorized advisors serving **${targetCity}**:\n\n${dealerCards}\n\nYou can connect directly via Yourdreamland Helpline (+91 74174 99974) or submit a custom dealer request.`,
           quickReplies: [
-            { label: "💬 Connect on WhatsApp", url: `https://wa.me/${ADMIN_CONTACT.waNumber}?text=${encodeURIComponent(`Hi Bhoomi, I want to connect with a dealer in ${targetCity}.`)}` },
+            { label: "💬 Connect on WhatsApp", url: `https://wa.me/${ADMIN_CONTACT.waNumber}?text=${encodeURIComponent(`Hi Yourdreamland, I want to connect with a dealer in ${targetCity}.`)}` },
             { label: "Submit Dealer Request for Me", action: "start_submit_dealer_request" },
             { label: "Check Another City", action: "find_dealers_by_location" },
             { label: "← Main Menu", action: "reset" },
@@ -621,7 +621,7 @@ Preferred Contact Method: ${state.contactMethod || "WhatsApp"}`;
       // No registered broker records for this location
       return NextResponse.json({
         ok: true,
-        reply: `Currently, there are no independent dealer profiles publicly listed specifically in **${targetCity}**.\n\nHowever, our centralized Bhoomi Dealer Network operates across ${targetCity}! Would you like to submit a Dealer Request so our regional coordinator can assign a verified local advisor to you?`,
+        reply: `Currently, there are no independent dealer profiles publicly listed specifically in **${targetCity}**.\n\nHowever, our centralized Yourdreamland Dealer Network operates across ${targetCity}! Would you like to submit a Dealer Request so our regional coordinator can assign a verified local advisor to you?`,
         quickReplies: [
           { label: "Yes, Submit Dealer Request", action: "start_submit_dealer_request" },
           { label: "Check Another City", action: "find_dealers_by_location" },
@@ -639,9 +639,9 @@ Preferred Contact Method: ${state.contactMethod || "WhatsApp"}`;
 
       return NextResponse.json({
         ok: true,
-        reply: `We're here to help! If you're having trouble reaching an owner or dealer, here are the fastest options:\n\n1. **Official WhatsApp Helpline:** Click below to chat directly with Bhoomi Customer Support (+91 74174 99974).\n2. **Call Us Directly:** Speak with an area specialist during business hours (9 AM - 8 PM).\n3. **Submit Dealer Request:** If you want a dealer to source and negotiate a property tailored to your requirements, submit a request and we will assign a dealer to contact you.`,
+        reply: `We're here to help! If you're having trouble reaching an owner or dealer, here are the fastest options:\n\n1. **Official WhatsApp Helpline:** Click below to chat directly with Yourdreamland Customer Support (+91 74174 99974).\n2. **Call Us Directly:** Speak with an area specialist during business hours (9 AM - 8 PM).\n3. **Submit Dealer Request:** If you want a dealer to source and negotiate a property tailored to your requirements, submit a request and we will assign a dealer to contact you.`,
         quickReplies: [
-          { label: "💬 Chat on WhatsApp (+91 74174 99974)", url: `https://wa.me/${ADMIN_CONTACT.waNumber}?text=${encodeURIComponent("Hi Bhoomi support, I need help connecting with a property dealer.")}` },
+          { label: "💬 Chat on WhatsApp (+91 74174 99974)", url: `https://wa.me/${ADMIN_CONTACT.waNumber}?text=${encodeURIComponent("Hi Yourdreamland support, I need help connecting with a property dealer.")}` },
           { label: "📞 Call Helpline", url: "tel:+917417499974" },
           { label: "Submit Dealer Request", action: "start_submit_dealer_request" },
           { label: "← Back to Options", action: "start_contact_dealer_flow" },
@@ -931,7 +931,7 @@ Preferred Contact Method: ${state.contactMethod || "WhatsApp"}`;
       state.currentStep = "contact_dealer_main";
       return NextResponse.json({
         ok: true,
-        reply: "Of course! You can connect with a property dealer or owner directly through Bhoomi. Let me guide you.\n\nHow would you like to connect?",
+        reply: "Of course! You can connect with a property dealer or owner directly through Yourdreamland. Let me guide you.\n\nHow would you like to connect?",
         quickReplies: [
           ...HOW_TO_CONTACT_OPTIONS,
           { label: "← Back to Main Menu", action: "reset" },
@@ -961,7 +961,7 @@ Preferred Contact Method: ${state.contactMethod || "WhatsApp"}`;
     if (extracted.intent === "SELL" || /(sell|bechna|post property)/i.test(trimmedMessage)) {
       return NextResponse.json({
         ok: true,
-        reply: "You can post your property on Bhoomi in simple steps! Click below to start your listing:",
+        reply: "You can post your property on Yourdreamland in simple steps! Click below to start your listing:",
         quickReplies: [
           { label: "Post My Property →", url: "/post-property" },
           { label: "Help me find a property", action: "reset" },
@@ -978,7 +978,7 @@ Preferred Contact Method: ${state.contactMethod || "WhatsApp"}`;
       );
       return NextResponse.json({
         ok: true,
-        reply: "All listings on Bhoomi are verified. Government authority approved plots carry the '✓ MDA Approved' / '✓ DMA Approved' badge, and registered projects include verified RERA IDs.\nHere are verified listings from our database:",
+        reply: "All listings on Yourdreamland are verified. Government authority approved plots carry the '✓ MDA Approved' / '✓ DMA Approved' badge, and registered projects include verified RERA IDs.\nHere are verified listings from our database:",
         properties: searchRes.properties,
         quickReplies: [
           { label: "How to Contact Dealer", action: "start_contact_dealer_flow" },
@@ -995,7 +995,7 @@ Preferred Contact Method: ${state.contactMethod || "WhatsApp"}`;
       state.currentStep = "welcome";
       return NextResponse.json({
         ok: true,
-        reply: "Hi! I'm Nia, your Bhoomi AI assistant. 👋 What are you looking to do?",
+        reply: "Hi! I'm Nia, your Yourdreamland AI assistant. 👋 What are you looking to do?",
         quickReplies: [
           { label: "Buy a Property", action: "select_purpose", payload: { purpose: "SALE", label: "Buy" } },
           { label: "Rent a Property", action: "select_purpose", payload: { purpose: "RENT", label: "Rent" } },

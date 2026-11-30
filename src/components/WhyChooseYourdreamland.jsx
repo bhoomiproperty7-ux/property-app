@@ -53,7 +53,7 @@ const benefits = [
       "Our team is available to assist you throughout your property search journey.",
   },
 ];
-export default function WhyChooseBhoomi() {
+export default function WhyChooseYourdreamland() {
   return (
     <section className="w-full py-16 sm:py-20 lg:py-12">
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
@@ -72,7 +72,7 @@ export default function WhyChooseBhoomi() {
           <h2 className="text-3xl font-bold tracking-tight text-[#171717] sm:text-4xl lg:text-[42px]">
             Why Choose{" "}
             <span className="text-[#c41920]">
-              Bhoomi.com
+              Yourdreamland.com
             </span>
           </h2>
 

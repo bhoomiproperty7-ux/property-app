@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/serverAuth";
 const MAX_SIZE = 8 * 1024 * 1024;
 const MAX_FILES = 12;
 const ALLOWED = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" };
-const CLOUDINARY_FOLDER = "bhoomi/properties";
+const CLOUDINARY_FOLDER = "yourdreamland/properties";
 
 function isImage(bytes, type) {
   if (type === "image/jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;

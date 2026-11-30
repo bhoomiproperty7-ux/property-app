@@ -2,11 +2,11 @@ import { prisma } from "@/lib/prisma";
 import { serializeForClient } from "@/lib/formatters";
 
 /**
- * Knowledge Base for Bhoomi FAQs, Policies, and Site Navigation
+ * Knowledge Base for Yourdreamland FAQs, Policies, and Site Navigation
  */
-export const BHOOMI_KNOWLEDGE = {
+export const YOURDREAMLAND_KNOWLEDGE = {
   about:
-    "Bhoomi is India's premium real estate platform providing 100% verified listings, direct-from-owner and broker options, DMA/MDA approval badges, and zero hidden fees across Moradabad, Meerut, Rampur, Noida, Gurugram, Delhi NCR and all major Indian cities.",
+    "Yourdreamland is India's premium real estate platform providing 100% verified listings, direct-from-owner and broker options, DMA/MDA approval badges, and zero hidden fees across Moradabad, Meerut, Rampur, Noida, Gurugram, Delhi NCR and all major Indian cities.",
   services: [
     "Residential properties: Plots, Independent Houses, Apartments, Villas, Builder Floors",
     "Commercial properties: Shops, Showrooms, Godowns, Offices, Commercial SCO Plots",
@@ -15,11 +15,11 @@ export const BHOOMI_KNOWLEDGE = {
     "Dealer & Owner Inquiries: Direct connection with verified property dealers & owners",
   ],
   postingGuide:
-    "To post a property on Bhoomi, click on 'Post Property' in the navbar or visit /post-property. If you don't have an account, sign up or log in. Verified owners and brokers can list plots, flats, houses, shops, and offices with photos, pricing, and exact locations.",
+    "To post a property on Yourdreamland, click on 'Post Property' in the navbar or visit /post-property. If you don't have an account, sign up or log in. Verified owners and brokers can list plots, flats, houses, shops, and offices with photos, pricing, and exact locations.",
   verificationInfo:
-    "Bhoomi displays 'Verified Listing' for admin-checked properties and '✓ MDA Approved' / '✓ DMA Approved' badges for government development authority approvals. RERA numbers are prominently displayed when registered.",
+    "Yourdreamland displays 'Verified Listing' for admin-checked properties and '✓ MDA Approved' / '✓ DMA Approved' badges for government development authority approvals. RERA numbers are prominently displayed when registered.",
   contactSupport:
-    "You can reach Bhoomi Support via email at bhoomiproperty7@gmail.com, or submit an inquiry directly through Nia to connect with our regional property dealers.",
+    "You can reach Yourdreamland Support via email at yourdreamlandproperty7@gmail.com, or submit an inquiry directly through Nia to connect with our regional property dealers.",
 };
 
 // Available Cities for quick suggestions
@@ -146,7 +146,7 @@ export function parseNaturalLanguageIntent(text = "") {
   }
 
   // 2. Property Type
-  if (/\b(plot|plots|land|zameen|bhoomi)\b/i.test(t)) extracted.propertyType = "PLOT";
+  if (/\b(plot|plots|land|zameen|yourdreamland)\b/i.test(t)) extracted.propertyType = "PLOT";
   else if (/\b(flat|flats|apartment|apartments|condo)\b/i.test(t)) extracted.propertyType = "FLAT";
   else if (/\b(house|houses|villa|villas|kothi|banglow|bungalow|independent house|makan|ghar)\b/i.test(t)) extracted.propertyType = "HOUSE";
   else if (/\b(shop|shops|dukaan|commercial)\b/i.test(t)) extracted.propertyType = "SHOP";
@@ -242,7 +242,7 @@ export function parseNaturalLanguageIntent(text = "") {
 }
 
 /**
- * Search real properties from Bhoomi DB with exact and smart fallbacks
+ * Search real properties from Yourdreamland DB with exact and smart fallbacks
  */
 export async function searchPropertiesForNia(state, options = {}) {
   const { limit = 6, excludeId = null } = options;

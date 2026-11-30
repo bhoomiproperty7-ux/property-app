@@ -163,16 +163,21 @@ export default function Footer() {
               href="/"
               className="inline-flex items-center gap-3"
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#c41920]">
-                <Building2 className="h-6 w-6 text-white" />
+              <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#e11d48] via-[#c41920] to-[#8e1016] text-white shadow-md shadow-[#c41920]/25 ring-1 ring-white/20">
+                <svg viewBox="0 0 32 32" className="h-6 w-6" fill="none">
+                  <path d="M5 14 L16 5 L27 14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M8 13.5 V25 H24 V13.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M13 25 V18 Q16 15 19 18 V25" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="16" cy="4.2" r="1.4" fill="#fde047" />
+                </svg>
               </div>
 
               <div>
-                <span className="block text-xl font-black tracking-tight text-white">
-                  Bhoomi<span className="text-[#c41920]">Real Estate</span>
+                <span className="block text-xl font-black tracking-tight text-white leading-none">
+                  YOUR<span className="text-[#c41920]">DREAMLAND</span>
                 </span>
 
-                <span className="block text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40">
+                <span className="block text-[8.5px] font-bold uppercase tracking-[0.22em] text-white/50 mt-1">
                   Real Estate
                 </span>
               </div>
@@ -400,7 +405,7 @@ export default function Footer() {
         <div className="flex flex-col gap-5 py-6 md:flex-row md:items-center md:justify-between">
 
           <p className="text-xs leading-5 text-white/35">
-            © 2019–{new Date().getFullYear()} bhoomi.com. All Rights Reserved.
+            © 2019–{new Date().getFullYear()} yourdreamland.com. All Rights Reserved.
             <span className="hidden sm:inline"> · </span>
             A Venture of Kaushraj Global LLP
           </p>
@@ -420,13 +425,11 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Made in India */}
+        
         <div className="border-t border-white/10 py-5 text-center">
 
           <p className="text-xs text-white/30">
-            Made with{" "}
-            <span className="text-[#c41920]">♥</span>{" "}
-            in India
+            Powered<Link href="https://zentrixinfotech.com/"> by ZentrixInfotech</Link>
           </p>
 
         </div>

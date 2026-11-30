@@ -329,7 +329,7 @@ export default function SuperAdminView({
                     setRecommendationForm((prev) => ({ ...prev, subtitle: e.target.value }))
                   }
                   className="w-full rounded-xl border border-gray-200 bg-gray-50/50 px-3.5 py-2.5 text-xs text-gray-900 focus:bg-white focus:border-[#c41920] outline-none"
-                  placeholder="e.g. Verified by Bhoomi Experts"
+                  placeholder="e.g. Verified by Yourdreamland Experts"
                 />
               </div>
 

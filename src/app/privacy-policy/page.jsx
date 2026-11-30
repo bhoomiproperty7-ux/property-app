@@ -2,8 +2,8 @@ import Link from "next/link";
 import { ShieldCheck, Lock, Eye, FileText, ArrowLeft } from "lucide-react";
 
 export const metadata = {
-  title: "Privacy Policy | Bhoomi Real Estate",
-  description: "Read the Privacy Policy of Bhoomi Real Estate to understand how we collect, protect, and handle your personal information.",
+  title: "Privacy Policy | Yourdreamland Real Estate",
+  description: "Read the Privacy Policy of Yourdreamland Real Estate to understand how we collect, protect, and handle your personal information.",
 };
 
 export default function PrivacyPolicyPage() {
@@ -27,7 +27,7 @@ export default function PrivacyPolicyPage() {
           <div>
             <h2 className="text-xl font-bold text-[#180e0f] mb-3">1. Introduction</h2>
             <p>
-              Welcome to Bhoomi Real Estate (operated under Kaushraj Global LLP, "we", "our", or "us"). We value your privacy and are committed to safeguarding personal information collected via our website, mobile interface, and property discovery services.
+              Welcome to Yourdreamland Real Estate (operated under Kaushraj Global LLP, "we", "our", or "us"). We value your privacy and are committed to safeguarding personal information collected via our website, mobile interface, and property discovery services.
             </p>
           </div>
 
@@ -80,7 +80,7 @@ export default function PrivacyPolicyPage() {
               For privacy-related inquiries, data modification requests, or questions regarding this policy, please reach out to:
             </p>
             <p className="mt-2 font-semibold text-[#180e0f]">
-              Data Protection Officer · Bhoomi Real Estate<br />
+              Data Protection Officer · Yourdreamland Real Estate<br />
               Email: support@100acress.com · Phone: +91 99999 99999
             </p>
           </div>

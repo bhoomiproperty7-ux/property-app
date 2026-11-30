@@ -69,7 +69,7 @@ export default function AdminInquiriesPage() {
         <div>
           <h2 className="font-display text-3xl font-extrabold text-gray-950">Inquiries</h2>
           <p className="mt-1 text-sm text-gray-500">
-            All inquiries (Property, Home Loans, Contact Us) submitted across Bhoomi.{" "}
+            All inquiries (Property, Home Loans, Contact Us) submitted across Yourdreamland.{" "}
             <span className="font-semibold text-gray-700">{data.total} total</span>
           </p>
         </div>

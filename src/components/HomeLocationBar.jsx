@@ -41,7 +41,7 @@ export default function HomeLocationBar({ user, initialLocation }) {
         setTimeout(() => {
           setModalOpen(false);
           setSavedSuccess(false);
-          window.dispatchEvent(new Event("bhoomi-location-changed"));
+          window.dispatchEvent(new Event("yourdreamland-location-changed"));
           router.refresh();
         }, 600);
       }
@@ -110,7 +110,7 @@ export default function HomeLocationBar({ user, initialLocation }) {
             </div>
 
             <p className="mt-2 text-xs text-gray-500 leading-relaxed">
-              Choose your city or sector. Bhoomi will automatically prioritize properties in this area, including nearby localities and adjacent cities if exact matches are unavailable.
+              Choose your city or sector. Yourdreamland will automatically prioritize properties in this area, including nearby localities and adjacent cities if exact matches are unavailable.
             </p>
 
             <div className="mt-5">

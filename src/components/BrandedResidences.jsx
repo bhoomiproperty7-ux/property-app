@@ -76,7 +76,7 @@ export default function BrandedResidences({ groupedData = {}, listings = [] }) {
               <Crown className="h-4 w-4 text-[#b58a3a]" />
 
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#b58a3a]">
-                Bhoomi Private Collection
+                Yourdreamland Private Collection
               </span>
             </div>
 

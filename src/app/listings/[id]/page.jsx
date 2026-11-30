@@ -8,7 +8,7 @@ import PropertyGallery from "@/components/PropertyGallery";
 import PropertyCard from "@/components/PropertyCard";
 import EstimatedUnitRateSelector from "@/components/EstimatedUnitRateSelector";
 import PropertySpecifications from "@/components/PropertySpecifications";
-import BhoomiPropertySidebarCards from "@/components/BhoomiPropertySidebarCards";
+import YourdreamlandPropertySidebarCards from "@/components/YourdreamlandPropertySidebarCards";
 import HomeLoanEstimator from "@/components/HomeLoanEstimator";
 import RequestVisitButton from "@/components/RequestVisitButton";
 import Link from "next/link";
@@ -398,7 +398,7 @@ export default async function ListingDetail({ params }) {
               </div>
             )}
 
-            {/* ── BHOOMI TRUST & VERIFIED GUARANTEE STRIP ── */}
+            {/* ── YOURDREAMLAND TRUST & VERIFIED GUARANTEE STRIP ── */}
             <div className="rounded-3xl border border-emerald-200/90 bg-gradient-to-r from-emerald-50/80 via-teal-50/50 to-white p-6 shadow-sm">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
@@ -407,7 +407,7 @@ export default async function ListingDetail({ params }) {
                   </div>
                   <div>
                     <h3 className="text-base font-extrabold text-emerald-950">
-                      100% Bhoomi Verified Listing
+                      100% Yourdreamland Verified Listing
                     </h3>
                     <p className="text-xs text-emerald-800/80 mt-0.5">
                       Ground verification checked • Direct price guarantee • Zero unauthorized brokerage
@@ -515,7 +515,7 @@ export default async function ListingDetail({ params }) {
                 </div>
               </div>
 
-              {/* ── BHOOMI FREE ON-GROUND SITE VISIT ASSISTANCE ── */}
+              {/* ── YOURDREAMLAND FREE ON-GROUND SITE VISIT ASSISTANCE ── */}
               <div className="mt-6 rounded-2xl border border-red-200/90 bg-gradient-to-r from-red-50/90 via-[#fff8f8] to-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#c41920] text-white shadow-sm">
@@ -537,9 +537,9 @@ export default async function ListingDetail({ params }) {
                 />
               </div>
 
-              {/* ── BHOOMI VERIFIED TITLE & ADVANTAGE SECTION (LEFT SIDE TO FILL VACANT SPACE) ── */}
+              {/* ── YOURDREAMLAND VERIFIED TITLE & ADVANTAGE SECTION (LEFT SIDE TO FILL VACANT SPACE) ── */}
               <div className="mt-8 border-t border-gray-100 pt-8">
-                <BhoomiPropertySidebarCards
+                <YourdreamlandPropertySidebarCards
                   price={priceNum}
                   title={listing.title}
                   city={listing.city}
@@ -627,7 +627,7 @@ export default async function ListingDetail({ params }) {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-sm text-[#180e0f] truncate">
-                        {listing.owner?.name || "Bhoomi Certified Advisor"}
+                        {listing.owner?.name || "Yourdreamland Certified Advisor"}
                       </p>
                       <p className="text-xs text-gray-700 font-medium truncate">
                         {listing.owner?.brokerAgency || (listing.owner?.role === "BROKER" ? "Certified Real Estate Broker" : "Property Owner")}
@@ -739,12 +739,12 @@ export default async function ListingDetail({ params }) {
               </div>
             </div>
 
-            {/* 4. Bhoomi Buyer Safety & Assurance Box */}
+            {/* 4. Yourdreamland Buyer Safety & Assurance Box */}
             <div className="rounded-3xl border border-gray-200/80 bg-white p-6 shadow-sm">
               <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
                 <ShieldCheck className="h-5 w-5 text-[#c41920]" />
                 <h3 className="font-bold text-sm text-[#180e0f]">
-                  Bhoomi Buyer Assurance
+                  Yourdreamland Buyer Assurance
                 </h3>
               </div>
 
@@ -777,8 +777,8 @@ export default async function ListingDetail({ params }) {
               </div>
             </div>
 
-            {/* Additional Rich Bhoomi Content: Locality Trends */}
-            <BhoomiPropertySidebarCards
+            {/* Additional Rich Yourdreamland Content: Locality Trends */}
+            <YourdreamlandPropertySidebarCards
               price={priceNum}
               title={listing.title}
               city={listing.city}

@@ -242,10 +242,10 @@ export default function HeroSection() {
   return (
     <section className="relative w-full bg-slate-100/60">
       {/* =========================================================
-          SLIM HERO BANNER (IMAGE FROM BHOOMI WEBSITE)
+          SLIM HERO BANNER (IMAGE FROM YOURDREAMLAND WEBSITE)
       ========================================================= */}
       <div className="relative h-[270px] sm:h-[310px] md:h-[340px] w-full overflow-hidden">
-        {/* Background Image - Bhoomi website luxury property */}
+        {/* Background Image - Yourdreamland website luxury property */}
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-transform duration-1000 hover:scale-105"
           style={{

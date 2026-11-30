@@ -44,8 +44,8 @@ export default function AdminSidebar({ userRole: initialRole }) {
 
   // Fetch live counts and role with seen timestamps from localStorage
   const refreshCounts = useCallback(() => {
-    const seenUsersAt = typeof window !== "undefined" ? localStorage.getItem("bhoomi_admin_seen_users_at") : null;
-    const seenInquiriesAt = typeof window !== "undefined" ? localStorage.getItem("bhoomi_admin_seen_inquiries_at") : null;
+    const seenUsersAt = typeof window !== "undefined" ? localStorage.getItem("yourdreamland_admin_seen_users_at") : null;
+    const seenInquiriesAt = typeof window !== "undefined" ? localStorage.getItem("yourdreamland_admin_seen_inquiries_at") : null;
 
     const params = new URLSearchParams();
     if (seenUsersAt) params.set("seenUsersAt", seenUsersAt);
@@ -70,13 +70,13 @@ export default function AdminSidebar({ userRole: initialRole }) {
 
     if (pathname.startsWith("/admin/users") && !pathname.startsWith("/admin/users/delete")) {
       const now = new Date().toISOString();
-      localStorage.setItem("bhoomi_admin_seen_users_at", now);
+      localStorage.setItem("yourdreamland_admin_seen_users_at", now);
       setCounts((prev) => ({ ...prev, newUsers: 0 }));
     }
 
     if (pathname.startsWith("/admin/inquiries")) {
       const now = new Date().toISOString();
-      localStorage.setItem("bhoomi_admin_seen_inquiries_at", now);
+      localStorage.setItem("yourdreamland_admin_seen_inquiries_at", now);
       setCounts((prev) => ({ ...prev, newInquiries: 0 }));
     }
   }, [pathname]);
@@ -133,15 +133,25 @@ export default function AdminSidebar({ userRole: initialRole }) {
         <div className="mb-6 flex shrink-0 items-center justify-between border-b border-white/10 pb-5">
           <Link
             href="/"
-            className="group flex flex-col transition hover:opacity-90"
-            title="Go to Bhoomi Homepage"
+            className="group flex items-center gap-3 transition hover:opacity-90"
+            title="Go to Yourdreamland Homepage"
           >
-            <p className="text-lg font-bold tracking-wide text-white group-hover:text-[#fecdd3] transition-colors">
-              BHOOMI
-            </p>
-            <p className="text-[9px] tracking-[.2em] text-[#fecdd3]">
-              {isSuperAdmin ? "SUPER ADMIN PANEL" : "ADMIN PANEL"}
-            </p>
+            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#e11d48] via-[#c41920] to-[#8e1016] text-white shadow-md shadow-[#c41920]/30 ring-1 ring-white/20">
+              <svg viewBox="0 0 32 32" className="h-6 w-6" fill="none">
+                <path d="M5 14 L16 5 L27 14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M8 13.5 V25 H24 V13.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M13 25 V18 Q16 15 19 18 V25" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="16" cy="4.2" r="1.4" fill="#fde047" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-base font-black tracking-wide text-white group-hover:text-[#fecdd3] transition-colors leading-none">
+                YOUR<span className="text-[#c41920]">DREAMLAND</span>
+              </p>
+              <p className="mt-1 text-[8px] font-bold tracking-[.18em] text-[#fecdd3]">
+                {isSuperAdmin ? "SUPER ADMIN PANEL" : "ADMIN PANEL"}
+              </p>
+            </div>
           </Link>
 
           <button

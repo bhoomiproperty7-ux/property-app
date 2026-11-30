@@ -1,4 +1,4 @@
-# Bhoomi — Property Listing Platform (scaffold)
+# Yourdreamland — Property Listing Platform (scaffold)
 
 A working Next.js + PostgreSQL scaffold for a property listing marketplace:
 owners/brokers post listings, area admins or a super admin approve them,

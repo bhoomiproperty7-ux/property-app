@@ -216,7 +216,7 @@ export default function NewListingPage() {
         <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
           <aside>
             <p className="text-xs font-bold uppercase tracking-[.2em] text-[#15803D]">
-              List on Bhoomi
+              List on Yourdreamland
             </p>
             <h1 className="mt-2 font-display text-3xl text-gray-900">Post your property</h1>
             <p className="mt-2 text-sm leading-6 text-gray-600">
@@ -690,7 +690,7 @@ export default function NewListingPage() {
                       <input required type="checkbox" className="mt-1 accent-[#15803D]" />
                       <span>
                         I confirm the information is accurate and I am
-                        authorised to list this property. I understand Bhoomi
+                        authorised to list this property. I understand Yourdreamland
                         reviews listings but buyers must independently verify
                         legal ownership.
                       </span>

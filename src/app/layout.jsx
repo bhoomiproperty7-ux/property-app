@@ -9,7 +9,7 @@ import AccountVerifiedModal from "@/components/AccountVerifiedModal";
 import NiaChatbot from "@/components/NiaChatbot";
 
 export const metadata = {
-  title: "Bhoomi | Verified Properties Across India",
+  title: "Yourdreamland | Verified Properties Across India",
   description: "Buy, rent or list verified plots, homes, shops and offices across India.",
   manifest: "/manifest.json",
   icons: {

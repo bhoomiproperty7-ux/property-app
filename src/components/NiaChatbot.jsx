@@ -57,7 +57,7 @@ export default function NiaChatbot() {
   const initialWelcomeMessage = {
     id: "welcome",
     role: "assistant",
-    content: "Hi! I'm Nia, your Bhoomi AI assistant. 👋 I can help you find verified properties across India, check prices, connect with dealers, or submit customized requirements.\n\nWhat are you looking to do today?",
+    content: "Hi! I'm Nia, your Yourdreamland AI assistant. 👋 I can help you find verified properties across India, check prices, connect with dealers, or submit customized requirements.\n\nWhat are you looking to do today?",
     quickReplies: [
       { label: "Buy a Property", action: "select_purpose", payload: { purpose: "SALE", label: "Buy" } },
       { label: "Rent a Property", action: "select_purpose", payload: { purpose: "RENT", label: "Rent" } },
@@ -376,7 +376,7 @@ export default function NiaChatbot() {
                     AI Assistant
                   </span>
                 </div>
-                <p className="text-[11px] text-gray-300">Bhoomi Real Estate Consultant</p>
+                <p className="text-[11px] text-gray-300">Yourdreamland Real Estate Consultant</p>
               </div>
             </div>
 

@@ -22,9 +22,9 @@ export default async function CategoryLanding({ slug }) {
     <main className="flex-1">
       <section className="bg-ink px-5 py-16 text-paper sm:px-8">
         <div className="mx-auto max-w-7xl">
-          <p className="font-data text-xs uppercase tracking-[.2em] text-gold">Bhoomi property guide</p>
+          <p className="font-data text-xs uppercase tracking-[.2em] text-gold">Yourdreamland property guide</p>
           <h1 className="mt-3 max-w-3xl font-display text-4xl sm:text-6xl">{category.label} across India</h1>
-          <p className="mt-5 max-w-2xl text-paper/70">Explore handpicked {category.label.toLowerCase()} opportunities, locations and market insights from the Bhoomi team.</p>
+          <p className="mt-5 max-w-2xl text-paper/70">Explore handpicked {category.label.toLowerCase()} opportunities, locations and market insights from the Yourdreamland team.</p>
         </div>
       </section>
       <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8">

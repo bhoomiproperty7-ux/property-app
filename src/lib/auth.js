@@ -1,8 +1,8 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
-const COOKIE_NAME = "bhoomi_token";
-const ADMIN_COOKIE_NAME = "bhoomi_admin_token";
+const COOKIE_NAME = "yourdreamland_token";
+const ADMIN_COOKIE_NAME = "yourdreamland_admin_token";
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 
 function getSecret() {
@@ -34,12 +34,12 @@ export function verifyToken(token) {
 }
 
 export function signAdminToken(payload) {
-  return jwt.sign({ ...payload, adminSession: true }, getSecret(), { expiresIn: "8h", audience: "bhoomi-admin", issuer: "bhoomi" });
+  return jwt.sign({ ...payload, adminSession: true }, getSecret(), { expiresIn: "8h", audience: "yourdreamland-admin", issuer: "yourdreamland" });
 }
 
 export function verifyAdminToken(token) {
   try {
-    const payload = jwt.verify(token, getSecret(), { audience: "bhoomi-admin", issuer: "bhoomi" });
+    const payload = jwt.verify(token, getSecret(), { audience: "yourdreamland-admin", issuer: "yourdreamland" });
     return payload?.adminSession === true ? payload : null;
   } catch {
     return null;

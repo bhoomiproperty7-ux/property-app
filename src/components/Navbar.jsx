@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import BhoomiMark from "@/components/BhoomiMark";
+import YourdreamlandMark from "@/components/YourdreamlandMark";
 import {
   Search,
   MapPin,
@@ -303,7 +303,7 @@ export default function Navbar() {
       credentials: "include",
     });
 
-    window.dispatchEvent(new Event("bhoomi-auth-changed"));
+    window.dispatchEvent(new Event("yourdreamland-auth-changed"));
     setUser(null);
     router.push("/");
     router.refresh();
@@ -333,20 +333,25 @@ export default function Navbar() {
             {/* Logo */}
             <Link
               href="/"
-              aria-label="Bhoomi home"
+              aria-label="Yourdreamland home"
               className="shrink-0"
             >
-              <div className="flex items-center gap-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-[#c41920] to-[#8e1016] text-sm font-bold text-white shadow-sm shadow-[#c41920]/25">
-                  ₹
+              <div className="flex items-center gap-2.5">
+                <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#e11d48] via-[#c41920] to-[#8e1016] text-white shadow-md shadow-[#c41920]/25 ring-1 ring-white/20">
+                  <svg viewBox="0 0 32 32" className="h-6 w-6" fill="none">
+                    <path d="M5 14 L16 5 L27 14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M8 13.5 V25 H24 V13.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M13 25 V18 Q16 15 19 18 V25" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    <circle cx="16" cy="4.2" r="1.4" fill="#fde047" />
+                  </svg>
                 </div>
 
                 <div>
-                  <h1 className="text-lg font-bold tracking-tight text-[#8e1016]">
-                    BHOOMI
+                  <h1 className="text-lg font-black tracking-tight leading-none text-[#180e0f]">
+                    YOUR<span className="text-[#c41920]">DREAMLAND</span>
                   </h1>
 
-                  <p className="text-[9px] font-medium leading-none tracking-widest text-[#c41920]">
+                  <p className="mt-1 text-[8.5px] font-bold leading-none tracking-[0.2em] text-[#8e1016]">
                     REAL ESTATE
                   </p>
                 </div>
@@ -460,7 +465,7 @@ export default function Navbar() {
               <a
                 href="tel:+917417499974"
                 className="flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-medium text-[#180e0f] transition hover:text-[#c41920]"
-                aria-label="Call Bhoomi Real Estate"
+                aria-label="Call Yourdreamland Real Estate"
               >
                 <Phone size={16} className="text-[#c41920]" />
                 <span>+91 74174 99974</span>

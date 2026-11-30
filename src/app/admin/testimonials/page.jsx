@@ -311,7 +311,7 @@ export default function AdminTestimonialsPage() {
                   rows={4}
                   value={form.text}
                   onChange={(e) => setForm({ ...form, text: e.target.value })}
-                  placeholder="Enter what the customer said about Bhoomi..."
+                  placeholder="Enter what the customer said about Yourdreamland..."
                   className="w-full rounded-xl border border-gray-200 p-3.5 text-sm outline-none focus:border-[#c41920]"
                 />
               </div>
