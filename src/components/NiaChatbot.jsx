@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   X,
   Minimize2,
@@ -21,6 +22,7 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import { formatPrice } from "@/lib/formatters";
+import { useAuth } from "@/components/AuthProvider";
 
 // Nia 3D Cartoon AI Property Consultant Avatar
 const NIA_CARTOON_FEMALE = "/nia-avatar.jpg";
@@ -67,10 +69,10 @@ export default function NiaChatbot() {
     ],
   };
 
+  const { user: currentUser } = useAuth();
   const [messages, setMessages] = useState([initialWelcomeMessage]);
   const [inputText, setInputText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [currentUser, setCurrentUser] = useState(null);
 
   // Inquiry Form State
   const [inquiryModal, setInquiryModal] = useState({
@@ -89,6 +91,8 @@ export default function NiaChatbot() {
   const [inquiryError, setInquiryError] = useState("");
 
   const messagesEndRef = useRef(null);
+  const msgCounterRef = useRef(0);
+  const nextId = (prefix) => `${prefix}-${++msgCounterRef.current}`;
 
   // Auto-scroll to bottom of messages
   useEffect(() => {
@@ -97,24 +101,13 @@ export default function NiaChatbot() {
     }
   }, [messages, isOpen, inquiryModal.show, isLoading]);
 
-  // Fetch logged-in user profile to prefill inquiries
-  useEffect(() => {
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.user) {
-          setCurrentUser(data.user);
-          setInquiryForm((prev) => ({
-            ...prev,
-            name: data.user.name || "",
-            phone: data.user.phone || "",
-            email: data.user.email || "",
-            location: data.user.preferredLocation || data.user.preferredCity || "",
-          }));
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const effectiveInquiryForm = {
+    ...inquiryForm,
+    name: inquiryForm.name || currentUser?.name || "",
+    phone: inquiryForm.phone || currentUser?.phone || "",
+    email: inquiryForm.email || currentUser?.email || "",
+    location: inquiryForm.location || currentUser?.preferredLocation || currentUser?.preferredCity || "",
+  };
 
   // Send Action Trigger (from quick replies)
   const handleQuickReplyClick = async (option) => {
@@ -128,7 +121,7 @@ export default function NiaChatbot() {
 
     // Add user selection bubble to chat
     const userMsg = {
-      id: `user-${Date.now()}`,
+      id: nextId("user"),
       role: "user",
       content: option.label,
     };
@@ -153,7 +146,7 @@ export default function NiaChatbot() {
       }
 
       const assistantMsg = {
-        id: `assistant-${Date.now()}`,
+        id: nextId("assistant"),
         role: "assistant",
         content: data.reply,
         properties: data.properties || [],
@@ -173,7 +166,7 @@ export default function NiaChatbot() {
       setMessages((prev) => [
         ...prev,
         {
-          id: `error-${Date.now()}`,
+          id: nextId("error"),
           role: "assistant",
           content: "I'm having a brief connection issue. Please feel free to try again or submit a dealer inquiry.",
           quickReplies: [{ label: "Start Over", action: "reset" }],
@@ -190,7 +183,7 @@ export default function NiaChatbot() {
     if (!text || isLoading) return;
 
     const userMsg = {
-      id: `user-${Date.now()}`,
+      id: nextId("user"),
       role: "user",
       content: text,
     };
@@ -222,7 +215,7 @@ export default function NiaChatbot() {
       }
 
       const assistantMsg = {
-        id: `assistant-${Date.now()}`,
+        id: nextId("assistant"),
         role: "assistant",
         content: data.reply,
         properties: data.properties || [],
@@ -242,7 +235,7 @@ export default function NiaChatbot() {
       setMessages((prev) => [
         ...prev,
         {
-          id: `error-${Date.now()}`,
+          id: nextId("error"),
           role: "assistant",
           content: "I'm having a little trouble connecting right now. Would you like to connect directly with a property dealer?",
           showInquiryForm: true,
@@ -277,10 +270,10 @@ export default function NiaChatbot() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: inquiryForm.name,
-          phone: inquiryForm.phone,
-          email: inquiryForm.email,
-          message: `[NIA CHATBOT INQUIRY] Preferred Location: ${inquiryForm.location || "Not specified"}\nMessage: ${inquiryForm.message || "User requested dealer connection via Nia AI Assistant"}`,
+          name: effectiveInquiryForm.name,
+          phone: effectiveInquiryForm.phone,
+          email: effectiveInquiryForm.email,
+          message: `[NIA CHATBOT INQUIRY] Preferred Location: ${effectiveInquiryForm.location || "Not specified"}\nMessage: ${effectiveInquiryForm.message || "User requested dealer connection via Nia AI Assistant"}`,
           listingId: inquiryModal.property?.id || null,
           type: "PROPERTY",
         }),
@@ -298,7 +291,7 @@ export default function NiaChatbot() {
         setMessages((prev) => [
           ...prev,
           {
-            id: `inq-success-${Date.now()}`,
+            id: nextId("inq-success"),
             role: "assistant",
             content: "Thank you! Your inquiry has been submitted successfully. Our property dealer will contact you soon. 📞",
             quickReplies: [
@@ -337,9 +330,11 @@ export default function NiaChatbot() {
             className="group relative flex h-14 w-14 items-center justify-center rounded-full bg-[#c41920] p-0.5 shadow-xl shadow-red-900/25 transition-transform duration-300 hover:scale-110 active:scale-95 ring-2 ring-[#c41920]"
           >
             <div className="absolute -inset-1 rounded-full bg-[#c41920]/25 animate-ping opacity-75 pointer-events-none" />
-            <img
+            <Image
               src={NIA_CARTOON_FEMALE}
               alt="Nia AI Property Assistant"
+              width={56}
+              height={56}
               className="h-full w-full rounded-full object-cover object-top border-2 border-white"
             />
             <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 ring-2 ring-white">
@@ -582,7 +577,7 @@ export default function NiaChatbot() {
                         type="text"
                         placeholder="Full Name *"
                         required
-                        value={inquiryForm.name}
+                        value={effectiveInquiryForm.name}
                         onChange={(e) => setInquiryForm({ ...inquiryForm, name: e.target.value })}
                         className="w-full rounded-lg border border-gray-200 p-2 text-xs outline-none focus:border-[#c41920]"
                       />
@@ -592,7 +587,7 @@ export default function NiaChatbot() {
                         type="tel"
                         placeholder="Mobile Number *"
                         required
-                        value={inquiryForm.phone}
+                        value={effectiveInquiryForm.phone}
                         onChange={(e) => setInquiryForm({ ...inquiryForm, phone: e.target.value })}
                         className="w-full rounded-lg border border-gray-200 p-2 text-xs outline-none focus:border-[#c41920]"
                       />
@@ -603,14 +598,14 @@ export default function NiaChatbot() {
                     <input
                       type="email"
                       placeholder="Email Address"
-                      value={inquiryForm.email}
+                      value={effectiveInquiryForm.email}
                       onChange={(e) => setInquiryForm({ ...inquiryForm, email: e.target.value })}
                       className="w-full rounded-lg border border-gray-200 p-2 text-xs outline-none focus:border-[#c41920]"
                     />
                     <input
                       type="text"
                       placeholder="Preferred Location"
-                      value={inquiryForm.location}
+                      value={effectiveInquiryForm.location}
                       onChange={(e) => setInquiryForm({ ...inquiryForm, location: e.target.value })}
                       className="w-full rounded-lg border border-gray-200 p-2 text-xs outline-none focus:border-[#c41920]"
                     />

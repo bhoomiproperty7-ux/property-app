@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/serverAuth";
 import { toSlug } from "@/lib/contentCategories";
 import { updateCategoryPost, deleteCategoryPost } from "@/lib/categoryPosts";
+import { invalidateCategoryCache } from "@/lib/cacheInvalidation";
 
 export async function PATCH(req, { params }) {
   const auth = await requireUser(["SUPER_ADMIN"]);
@@ -19,6 +20,7 @@ export async function PATCH(req, { params }) {
   if (body?.sortOrder !== undefined) data.sortOrder = Number(body.sortOrder) || 0;
   try {
     const post = await updateCategoryPost(params.id, data);
+    invalidateCategoryCache(post?.category);
     return NextResponse.json({ post });
   } catch (error) {
     if (error.code === "P2002") return NextResponse.json({ error: "That slug already exists in this category" }, { status: 409 });
@@ -30,5 +32,6 @@ export async function DELETE(req, { params }) {
   const auth = await requireUser(["SUPER_ADMIN"]);
   if (!auth.user) return NextResponse.json({ error: auth.error }, { status: auth.status });
   await deleteCategoryPost(params.id).catch(() => null);
+  invalidateCategoryCache();
   return NextResponse.json({ ok: true });
 }

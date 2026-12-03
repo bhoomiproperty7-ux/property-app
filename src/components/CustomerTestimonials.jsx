@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   Star,
@@ -14,20 +14,12 @@ import {
 } from "lucide-react";
 import defaultTestimonials from "@/data/testimonials.json";
 
-export default function CustomerTestimonials() {
+export default function CustomerTestimonials({ initialTestimonials = null }) {
   const [active, setActive] = useState(0);
-  const [testimonialList, setTestimonialList] = useState(defaultTestimonials);
-
-  useEffect(() => {
-    fetch("/api/admin/testimonials")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (Array.isArray(data?.testimonials) && data.testimonials.length > 0) {
-          setTestimonialList(data.testimonials);
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const testimonialList =
+    Array.isArray(initialTestimonials) && initialTestimonials.length > 0
+      ? initialTestimonials
+      : defaultTestimonials;
 
   const visibleTestimonials = testimonialList.slice(active, active + 3);
 
@@ -134,7 +126,7 @@ export default function CustomerTestimonials() {
 
               {/* Review */}
               <p className="mt-6 min-h-[120px] text-sm leading-7 text-gray-600">
-                "{testimonial.text}"
+                &ldquo;{testimonial.text}&rdquo;
               </p>
 
               {/* Divider */}

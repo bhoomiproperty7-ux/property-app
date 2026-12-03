@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/serverAuth";
 import { prisma } from "@/lib/prisma";
 import { getRecycleBinItems, removeRecycleBinItem, saveRecycleBinItem } from "@/lib/recycleBin";
+import { invalidateHomepageContentCache, invalidateListingsCache } from "@/lib/cacheInvalidation";
 import fs from "fs";
 import path from "path";
 
@@ -114,6 +115,7 @@ export async function POST(req) {
         builders.push(target.metaData);
         fs.writeFileSync(filePath, JSON.stringify(builders, null, 2), "utf8");
         removeRecycleBinItem(id);
+        invalidateHomepageContentCache();
         return NextResponse.json({ ok: true, message: "Builder restored successfully" });
       }
     }
@@ -127,6 +129,7 @@ export async function POST(req) {
         list.push(target.metaData);
         fs.writeFileSync(filePath, JSON.stringify(list, null, 2), "utf8");
         removeRecycleBinItem(id);
+        invalidateHomepageContentCache();
         return NextResponse.json({ ok: true, message: "Testimonial restored successfully" });
       }
     }
@@ -140,6 +143,7 @@ export async function POST(req) {
         list.push(target.metaData);
         fs.writeFileSync(filePath, JSON.stringify(list, null, 2), "utf8");
         removeRecycleBinItem(id);
+        invalidateHomepageContentCache();
         return NextResponse.json({ ok: true, message: "BHK Lifestyle option restored successfully" });
       }
     }
@@ -151,6 +155,7 @@ export async function POST(req) {
         const filePath = path.join(process.cwd(), "src", "data", "festivalOffer.json");
         fs.writeFileSync(filePath, JSON.stringify({ ...target.metaData, isActive: true }, null, 2), "utf8");
         removeRecycleBinItem(id);
+        invalidateHomepageContentCache();
         return NextResponse.json({ ok: true, message: "Festival offer restored successfully" });
       }
     }
@@ -185,6 +190,7 @@ export async function POST(req) {
           console.warn("DB restore error:", dbErr.message);
         }
         removeRecycleBinItem(id);
+        invalidateListingsCache();
         return NextResponse.json({ ok: true, message: "Property restored successfully" });
       }
     }

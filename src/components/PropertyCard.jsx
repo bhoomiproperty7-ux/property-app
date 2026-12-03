@@ -1,12 +1,13 @@
 "use client";
 import { ADMIN_CONTACT } from "@/lib/adminContact";
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { MapPin, ArrowRight, BadgeCheck } from "lucide-react";
+import OptimizedImage from "@/components/OptimizedImage";
 import SaveListingButton from "@/components/SaveListingButton";
 import PropertyActions from "@/components/PropertyActions";
 import { formatPrice } from "@/lib/formatters";
+import { useAuth } from "@/components/AuthProvider";
 const TYPES = {
   HOUSE: "Independent House",
   PLOT: "Residential Plot",
@@ -19,16 +20,8 @@ const TYPES = {
 };
 export default function PropertyCard({ listing, variant, badge, actions, children }) {
   const router = useRouter();
-  const [userLoggedIn, setUserLoggedIn] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.user) setUserLoggedIn(true);
-      })
-      .catch(() => {});
-  }, []);
+  const { user } = useAuth();
+  const userLoggedIn = Boolean(user);
   if (variant === "trending") return <TrendingCard listing={listing} />;
   if (variant === "dashboard") return <DashboardCard listing={listing} badge={badge} actions={actions || children} />;
   const photo = listing.photos?.[0]?.url;
@@ -51,10 +44,13 @@ export default function PropertyCard({ listing, variant, badge, actions, childre
       <div className="relative aspect-[4/3] overflow-hidden bg-paper-dim">
         <Link href={`/listings/${listing.id}`} className="block h-full">
           {photo ? (
-            <img
+            <OptimizedImage
               src={photo}
               alt={listing.title}
-              className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+              fill
+              optimizeWidth={640}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              className="object-cover transition duration-500 group-hover:scale-105"
             />
           ) : (
             <div className="grid h-full place-items-center text-xs text-ink-soft">
@@ -76,7 +72,7 @@ export default function PropertyCard({ listing, variant, badge, actions, childre
           <PropertyActions listing={listing} compact />
         </div>
         <span className="absolute bottom-3 right-3 rounded-full bg-black/65 px-2 py-1 text-[10px] text-white">
-          {listing.photos?.length || 0} photos
+          {listing._count?.photos ?? listing.photos?.length ?? 0} photos
         </span>
       </div>
       <div className="p-4">
@@ -188,11 +184,18 @@ function TrendingCard({ listing }) {
     >
       {/* IMAGE */}
       <div className="relative h-[175px] overflow-hidden">
-        {project.image ? <img
-          src={project.image}
-          alt={project.name}
-          className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-        /> : <div className="grid h-full place-items-center bg-paper-dim text-xs text-ink-soft">Photo coming soon</div>}
+        {project.image ? (
+          <OptimizedImage
+            src={project.image}
+            alt={project.name}
+            fill
+            optimizeWidth={640}
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            className="object-cover transition duration-700 group-hover:scale-105"
+          />
+        ) : (
+          <div className="grid h-full place-items-center bg-paper-dim text-xs text-ink-soft">Photo coming soon</div>
+        )}
 
         {/* Overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/20" />
@@ -298,10 +301,13 @@ function DashboardCard({ listing, badge, actions }) {
       <div className="relative h-[175px] w-full overflow-hidden bg-slate-100">
         <Link href={`/listings/${listing.id}`} className="block h-full w-full">
           {photo ? (
-            <img
+            <OptimizedImage
               src={photo}
               alt={listing.title}
-              className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+              fill
+              optimizeWidth={560}
+              sizes="290px"
+              className="object-cover transition duration-500 group-hover:scale-105"
             />
           ) : (
             <div className="grid h-full place-items-center text-xs text-gray-400">
@@ -325,9 +331,9 @@ function DashboardCard({ listing, badge, actions }) {
         </div>
 
         {/* Photos count */}
-        {(listing.photos?.length || 0) > 0 && (
+        {(listing._count?.photos ?? listing.photos?.length ?? 0) > 0 && (
           <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] text-white backdrop-blur-xs">
-            {listing.photos.length} photos
+            {listing._count?.photos ?? listing.photos.length} photos
           </span>
         )}
       </div>

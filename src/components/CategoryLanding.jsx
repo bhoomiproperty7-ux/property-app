@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { findCategoryPosts } from "@/lib/categoryPosts";
 import { categoryFromSlug } from "@/lib/contentCategories";
-import { getApprovedListings } from "@/lib/getListings";
+import { getApprovedListings, getPendingCategoryCount } from "@/lib/getListings";
 import PropertyCard from "@/components/PropertyCard";
-import { prisma } from "@/lib/prisma";
+import OptimizedImage from "@/components/OptimizedImage";
 
 export default async function CategoryLanding({ slug }) {
   const category = categoryFromSlug(slug);
@@ -12,11 +12,11 @@ export default async function CategoryLanding({ slug }) {
   let listings = [];
   let pendingCount = 0;
   if (process.env.DATABASE_URL) {
-    [posts, { listings }] = await Promise.all([
+    [posts, { listings }, pendingCount] = await Promise.all([
       findCategoryPosts({ category: category.value }).catch(() => []),
       getApprovedListings({ categories: { some: { category: category.value } } }).catch(() => ({ listings: [] })),
+      getPendingCategoryCount(category.value),
     ]);
-    pendingCount = await prisma.listing.count({ where: { status: "PENDING", categories: { some: { category: category.value } } } }).catch(() => 0);
   }
   return (
     <main className="flex-1">
@@ -39,7 +39,20 @@ export default async function CategoryLanding({ slug }) {
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {posts.map((post) => (
               <Link href={`/categories/${slug}/${post.slug}`} key={post.id} className="group overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
-                {post.imageUrl ? <img src={post.imageUrl} alt="" className="h-56 w-full object-cover transition duration-300 group-hover:scale-[1.03]" /> : <div className="h-56 bg-gradient-to-br from-moss to-ink" />}
+                {post.imageUrl ? (
+                  <div className="relative h-56 w-full overflow-hidden">
+                    <OptimizedImage
+                      src={post.imageUrl}
+                      alt={post.title || ""}
+                      fill
+                      optimizeWidth={700}
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-cover transition duration-300 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                ) : (
+                  <div className="h-56 bg-gradient-to-br from-moss to-ink" />
+                )}
                 <div className="p-5">
                   <div className="flex items-center justify-between gap-3 text-xs font-semibold uppercase tracking-wide text-moss">
                     <span>{post.location || category.label}</span>{post.featured && <span className="text-gold">Featured</span>}

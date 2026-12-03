@@ -14,8 +14,11 @@ const allTypes = [
 ];
 export default async function ListingsPage({ searchParams }) {
   const sp = await searchParams;
+  const currentPage = Math.max(1, Number(sp.page) || 1);
   const { where, error } = listingFilters(sp);
-  const { listings } = error ? { listings: [] } : await getApprovedListings(where);
+  const { listings, total = 0 } = error
+    ? { listings: [], total: 0 }
+    : await getApprovedListings(where, { page: currentPage, limit: 24 });
 
   // If filtered specifically for a single type (e.g., PLOT), preserve exact match only.
   // Otherwise, prioritize HOUSE first, then PLOT, then others.
@@ -50,7 +53,7 @@ export default async function ListingsPage({ searchParams }) {
             {sp.area ? ` in ${sp.area}` : " in India"}
           </h1>
           <p className="mt-1 text-sm text-gray-500">
-            <span className="font-bold text-[#c41920]">{listings.length}</span> verified options found
+            <span className="font-bold text-[#c41920]">{total || listings.length}</span> verified options found
           </p>
           <form className="mt-5 flex gap-2">
             <label className="flex min-w-0 flex-1 items-center rounded-xl border border-gray-200 bg-white px-4 shadow-sm transition focus-within:border-[#c41920] focus-within:ring-2 focus-within:ring-rose-100">
@@ -175,11 +178,38 @@ export default async function ListingsPage({ searchParams }) {
             </select>
           </div>
           {sortedListings.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {sortedListings.map((l) => (
-                <PropertyCard key={l.id} listing={l} />
-              ))}
-            </div>
+            <>
+              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {sortedListings.map((l) => (
+                  <PropertyCard key={l.id} listing={l} />
+                ))}
+              </div>
+              {total > 24 && (
+                <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-5">
+                  <p className="text-xs font-medium text-gray-500">
+                    Page {currentPage} of {Math.ceil(total / 24)}
+                  </p>
+                  <div className="flex gap-2">
+                    {currentPage > 1 && (
+                      <Link
+                        href={{ pathname: "/listings", query: { ...sp, page: currentPage - 1 } }}
+                        className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-bold text-gray-700 hover:border-[#c41920] hover:text-[#c41920]"
+                      >
+                        ← Previous
+                      </Link>
+                    )}
+                    {currentPage < Math.ceil(total / 24) && (
+                      <Link
+                        href={{ pathname: "/listings", query: { ...sp, page: currentPage + 1 } }}
+                        className="rounded-xl bg-[#c41920] px-4 py-2 text-xs font-bold text-white hover:bg-[#8e1016]"
+                      >
+                        Next →
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
+            </>
           ) : fallbackLocationData && fallbackLocationData.allRecommendations.length > 0 ? (
             <div className="space-y-6">
               <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-5 shadow-2xs">

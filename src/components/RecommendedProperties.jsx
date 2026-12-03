@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { formatPrice } from "@/lib/formatters";
+import OptimizedImage from "@/components/OptimizedImage";
 import SaveListingButton from "@/components/SaveListingButton";
 
 export default function RecommendedProperties({ listings = [], error = false }) {
@@ -153,10 +154,13 @@ export default function RecommendedProperties({ listings = [], error = false }) 
                     className="block h-full w-full"
                   >
                     {property.image ? (
-                      <img
+                      <OptimizedImage
                         src={property.image}
                         alt={property.name}
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        fill
+                        optimizeWidth={520}
+                        sizes="260px"
+                        className="object-cover transition duration-500 group-hover:scale-105"
                       />
                     ) : (
                       <div className="grid h-full place-items-center text-xs text-gray-400">

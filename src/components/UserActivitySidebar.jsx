@@ -1,24 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { User, LogIn, PlusCircle, ArrowRight, Sparkles, Building, CheckCircle2 } from "lucide-react";
+import { useAuth } from "@/components/AuthProvider";
 
 export default function UserActivitySidebar() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.user) {
-          setUser(data.user);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+  const { user, loading } = useAuth();
 
   return (
     <aside className="w-full flex flex-col gap-4">

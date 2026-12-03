@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   Home,
@@ -11,25 +11,16 @@ import {
   ChevronRight,
 } from "lucide-react";
 import defaultBhk from "@/data/bhkLifestyle.json";
+import OptimizedImage from "@/components/OptimizedImage";
 
-export default function BHKLifestyle() {
-  const [bhkOptionsList, setBhkOptionsList] = useState(defaultBhk);
-  const [activeBhk, setActiveBhk] = useState("3 BHK");
-
-  useEffect(() => {
-    fetch("/api/admin/bhk-lifestyle")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (Array.isArray(data?.bhkOptions) && data.bhkOptions.length > 0) {
-          setBhkOptionsList(data.bhkOptions);
-          setActiveBhk((prev) => {
-            const exists = data.bhkOptions.some((b) => b.id === prev);
-            return exists ? prev : data.bhkOptions[0].id;
-          });
-        }
-      })
-      .catch(() => {});
-  }, []);
+export default function BHKLifestyle({ initialBhkOptions = null }) {
+  const bhkOptionsList =
+    Array.isArray(initialBhkOptions) && initialBhkOptions.length > 0
+      ? initialBhkOptions
+      : defaultBhk;
+  const [activeBhk, setActiveBhk] = useState(() =>
+    bhkOptionsList.some((b) => b.id === "3 BHK") ? "3 BHK" : bhkOptionsList[0]?.id || "3 BHK",
+  );
 
   const selected =
     bhkOptionsList.find((item) => item.id === activeBhk) || bhkOptionsList[0] || defaultBhk[0];
@@ -92,10 +83,13 @@ export default function BHKLifestyle() {
             <div className="relative min-h-[360px] overflow-hidden bg-[#171717] lg:min-h-[470px]">
 
               {/* Background */}
-              <img
-                src={selected.image || "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?auto=format&fit=crop&w=1200&q=90"}
+              <OptimizedImage
+                src={selected.image || "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?auto=format&fit=crop&w=1000&q=80"}
                 alt={`${selected.id} luxury home`}
-                className="absolute inset-0 h-full w-full object-cover opacity-60 transition-all duration-500"
+                fill
+                optimizeWidth={1000}
+                sizes="(max-width: 1024px) 100vw, 45vw"
+                className="object-cover opacity-60 transition-all duration-500"
               />
 
               {/* Overlay */}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/serverAuth";
 import { saveRecycleBinItem } from "@/lib/recycleBin";
+import { invalidateHomepageContentCache } from "@/lib/cacheInvalidation";
 import fs from "fs";
 import path from "path";
 import defaultBhk from "@/data/bhkLifestyle.json";
@@ -65,6 +66,7 @@ export async function POST(req) {
 
     items.push(newItem);
     saveBhkOptions(items);
+    invalidateHomepageContentCache();
 
     return NextResponse.json({ ok: true, bhk: newItem });
   } catch (err) {
@@ -108,6 +110,7 @@ export async function PATCH(req) {
     };
 
     saveBhkOptions(items);
+    invalidateHomepageContentCache();
     return NextResponse.json({ ok: true, bhk: items[index] });
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });
@@ -153,6 +156,7 @@ export async function DELETE(req) {
 
     const updated = items.filter((b) => b.id.toLowerCase() !== id.trim().toLowerCase());
     saveBhkOptions(updated);
+    invalidateHomepageContentCache();
 
     return NextResponse.json({ ok: true, message: "BHK option moved to Recycle Bin." });
   } catch (err) {

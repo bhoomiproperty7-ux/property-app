@@ -10,38 +10,60 @@ import BHKLifestyle from "@/components/BHKLifestyle";
 import WhyChooseYourdreamland from "@/components/WhyChooseYourdreamland";
 import CustomerTestimonials from "@/components/CustomerTestimonials";
 import PersonalizedPropertiesSection from "@/components/PersonalizedPropertiesSection";
-import { getApprovedListings, getRecommendedListings, getRotatingSectionsData } from "@/lib/getListings";
+import { getRecommendedListings, getRotatingSectionsData } from "@/lib/getListings";
+import {
+  getCachedFestivalOffer,
+  getCachedBuilders,
+  getCachedBhkLifestyle,
+  getCachedTestimonials,
+} from "@/lib/publicContent";
 import { currentUser } from "@/lib/serverAuth";
 import { getUserLocationRecommendations } from "@/lib/locationIntelligence";
 
 export default async function Page() {
-  const user = await currentUser();
-
+  let user = null;
   let recommendedListings = [];
   let listingsError = false;
   let personalizedLocationData = null;
   let rotatingData = { trending: {} };
+  let initialOffer = null;
+  let initialBuilders = [];
+  let initialBhkOptions = [];
+  let initialTestimonials = [];
 
   try {
-    const promises = [
+    const [
+      resolvedUser,
+      recommended,
+      rotating,
+      offerData,
+      buildersData,
+      bhkData,
+      testimonialsData,
+    ] = await Promise.all([
+      currentUser().catch(() => null),
       getRecommendedListings(),
       getRotatingSectionsData().catch(() => ({ trending: {} })),
-    ];
+      getCachedFestivalOffer().catch(() => null),
+      getCachedBuilders().catch(() => []),
+      getCachedBhkLifestyle().catch(() => []),
+      getCachedTestimonials().catch(() => []),
+    ]);
 
-    if (user && (user.preferredLocation || user.preferredCity)) {
-      promises.push(
-        getUserLocationRecommendations(
-          user.preferredLocation || user.preferredCity,
-          { limit: 12 }
-        ).catch(() => null)
-      );
-    }
-
-    const [recommended, rotating, personalized] = await Promise.all(promises);
-
+    user = resolvedUser;
     recommendedListings = recommended.listings;
     rotatingData = rotating || { trending: {} };
-    personalizedLocationData = personalized || null;
+    initialOffer = offerData;
+    initialBuilders = buildersData;
+    initialBhkOptions = bhkData;
+    initialTestimonials = testimonialsData;
+
+    if (user && (user.preferredLocation || user.preferredCity)) {
+      personalizedLocationData = await getUserLocationRecommendations(
+        user.preferredLocation || user.preferredCity,
+        { limit: 12 },
+      ).catch(() => null);
+    }
   } catch (error) {
     listingsError = true;
     console.error("Homepage listings failed to load:", error);
@@ -71,12 +93,12 @@ export default async function Page() {
             {/* Recommended Properties (Now positioned right below Detected Location section) */}
             <RecommendedProperties listings={recommendedListings} error={listingsError} />
 
-            <FestivalOffer />
+            <FestivalOffer initialOffer={initialOffer} />
             <TrendingProjects groupedData={rotatingData.trending} />
-            <PopularBuilders />
-            <BHKLifestyle />
+            <PopularBuilders initialBuilders={initialBuilders} />
+            <BHKLifestyle initialBhkOptions={initialBhkOptions} />
             <WhyChooseYourdreamland />
-            <CustomerTestimonials />
+            <CustomerTestimonials initialTestimonials={initialTestimonials} />
           </div>
 
           {/* RIGHT COLUMN: Sticky User Activity & Post Property Sidebar */}

@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
+import { useAuth } from "@/components/AuthProvider";
 import {
   X,
   Mail,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 
 export default function LoginPopupModal() {
+  const { user, loading: authLoading } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -30,8 +32,10 @@ export default function LoginPopupModal() {
   const submittingRef = useRef(false);
 
   useEffect(() => {
-    // Do not show popup on login, signup, or admin pages
+    // Wait until auth state resolves; never show popup if already logged in
     if (
+      authLoading ||
+      user ||
       pathname === "/login" ||
       pathname === "/signup" ||
       pathname.startsWith("/admin")
@@ -48,43 +52,17 @@ export default function LoginPopupModal() {
       // ignore storage errors
     }
 
-    let isMounted = true;
+    const timer = setTimeout(() => {
+      try {
+        if (sessionStorage.getItem("yourdreamland_login_popup_dismissed") === "true") {
+          return;
+        }
+      } catch {}
+      setIsOpen(true);
+    }, 10000);
 
-    // Check if user is already authenticated
-    fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { user: null }))
-      .then((data) => {
-        if (!isMounted) return;
-        // If already logged in, do not trigger popup
-        if (data?.user) return;
-
-        // Schedule popup after exactly 10 seconds (10,000 ms)
-        const timer = setTimeout(() => {
-          if (isMounted) {
-            // Re-check dismissal before opening
-            try {
-              if (sessionStorage.getItem("yourdreamland_login_popup_dismissed") === "true") {
-                return;
-              }
-            } catch {}
-            setIsOpen(true);
-          }
-        }, 10000);
-
-        return () => clearTimeout(timer);
-      })
-      .catch(() => {
-        // In case of error, still set timer
-        const timer = setTimeout(() => {
-          if (isMounted) setIsOpen(true);
-        }, 10000);
-        return () => clearTimeout(timer);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [pathname]);
+    return () => clearTimeout(timer);
+  }, [pathname, user, authLoading]);
 
   // Close modal on Escape key
   useEffect(() => {
@@ -328,7 +306,7 @@ export default function LoginPopupModal() {
           {/* Footer Register Prompt */}
           <div className="mt-5 border-t border-gray-100 pt-4 text-center">
             <p className="text-xs text-gray-500">
-              Don't have an account?{" "}
+              Don&apos;t have an account?{" "}
               <Link
                 href="/signup"
                 onClick={handleClose}

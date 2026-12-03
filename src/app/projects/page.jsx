@@ -8,7 +8,7 @@ export const metadata = {
   description: "Discover new launch projects, luxury residential towers, commercial hubs and plotted developments across India and Dubai.",
 };
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function ProjectsPage() {
   let latestListings = [];

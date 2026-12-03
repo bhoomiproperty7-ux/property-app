@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/serverAuth";
 import { saveRecycleBinItem } from "@/lib/recycleBin";
+import { invalidateHomepageContentCache } from "@/lib/cacheInvalidation";
 import fs from "fs";
 import path from "path";
 
@@ -57,6 +58,7 @@ export async function POST(req) {
 
     builders.unshift(newBuilder);
     writeBuilders(builders);
+    invalidateHomepageContentCache();
 
     return NextResponse.json({ ok: true, builder: newBuilder });
   } catch (error) {
@@ -93,6 +95,7 @@ export async function PATCH(req) {
     };
 
     writeBuilders(builders);
+    invalidateHomepageContentCache();
     return NextResponse.json({ ok: true, builder: builders[idx] });
   } catch (error) {
     return NextResponse.json({ error: error.message || "Failed to update builder" }, { status: 500 });
@@ -136,6 +139,7 @@ export async function DELETE(req) {
     // 2. Remove from active list
     const filtered = builders.filter((b) => b.id !== id);
     writeBuilders(filtered);
+    invalidateHomepageContentCache();
 
     return NextResponse.json({
       ok: true,

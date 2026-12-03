@@ -4,6 +4,7 @@ import { requireUser, isScopedAreaAdmin } from "@/lib/serverAuth";
 import { notifyEmail } from "@/lib/mailer";
 import { number, text, validateListingRequiredFields } from "@/lib/validation";
 import { CONTENT_CATEGORIES } from "@/lib/contentCategories";
+import { invalidateListingsCache } from "@/lib/cacheInvalidation";
 
 const include = { photos: true, categories: true, owner: { select: { name: true, phone: true, role: true, brokerAgency: true, verified: true } } };
 
@@ -36,6 +37,7 @@ export async function PATCH(req, { params }) {
       ? String(body.rejectionReason || "Property details could not be verified. Please correct the listing and resubmit.").slice(0, 500)
       : body.status === "PENDING" ? null : listing.rejectionReason;
     const updated = await prisma.listing.update({ where: { id }, data: { status: body.status, rejectionReason } });
+    invalidateListingsCache({ listingId: id });
     return NextResponse.json({ listing: updated });
   }
   if (body?.action === "UPDATE") {
@@ -76,6 +78,7 @@ export async function PATCH(req, { params }) {
       .map(([key]) => key);
     if (invalidFields.length) return NextResponse.json({ error: `Invalid property field: ${invalidFields[0]}`, fields: invalidFields }, { status: 400 });
     const updated = await prisma.listing.update({ where: { id }, data });
+    invalidateListingsCache({ listingId: id });
     return NextResponse.json({ listing: updated });
   }
   if (body?.status === "PENDING") {
@@ -107,6 +110,7 @@ export async function PATCH(req, { params }) {
     },
   });
   await prisma.adminAudit.create({ data: { adminId: auth.user.id, action: `LISTING_${body.status}`, targetType: "LISTING", targetId: listing.id, metadata: { title: listing.title, city: listing.city, rejectionReason, categories } } });
+  invalidateListingsCache({ listingId: id });
   notifyEmail({ to: listing.owner?.email, subject: `Listing ${body.status.toLowerCase()}`, heading: `Your listing is ${body.status.toLowerCase().replace("_", " ")}`, message: `“${listing.title}” is now ${body.status.toLowerCase().replace("_", " ")}.`, action: { label: ["APPROVED", "ACTIVE"].includes(body.status) ? "View listing" : "Open dashboard", url: `${new URL(req.url).origin}${["APPROVED", "ACTIVE"].includes(body.status) ? `/listings/${listing.id}` : "/dashboard"}` } });
   return NextResponse.json({ listing: updated });
 }
@@ -157,5 +161,6 @@ export async function DELETE(req, { params }) {
     await tx.listing.delete({ where: { id } });
   });
 
+  invalidateListingsCache({ listingId: id });
   return NextResponse.json({ ok: true, message: "Property moved to Recycle Bin" });
 }

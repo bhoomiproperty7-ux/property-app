@@ -1,6 +1,4 @@
-"use client";
-
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -11,19 +9,11 @@ import {
 } from "lucide-react";
 import defaultBuilders from "@/data/builders.json";
 
-export default function PopularBuilders() {
-  const [builders, setBuilders] = useState(defaultBuilders);
-
-  useEffect(() => {
-    fetch("/api/admin/builders")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (Array.isArray(data?.builders) && data.builders.length > 0) {
-          setBuilders(data.builders.filter((b) => b.isActive !== false));
-        }
-      })
-      .catch(() => {});
-  }, []);
+export default function PopularBuilders({ initialBuilders = null }) {
+  const builders = (Array.isArray(initialBuilders) && initialBuilders.length > 0
+    ? initialBuilders
+    : defaultBuilders
+  ).filter((b) => b.isActive !== false);
 
   if (!builders || builders.length === 0) return null;
 

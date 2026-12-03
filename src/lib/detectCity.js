@@ -144,17 +144,21 @@ export async function detectCity(options = {}) {
   // 3. If GPS denied/unavailable, check if logged-in user has preferred city/address in profile
   if (typeof window !== "undefined") {
     try {
-      const res = await fetch("/api/auth/me", { credentials: "include" });
-      if (res.ok) {
-        const data = await res.json();
-        const profileCity = data?.user?.preferredCity || data?.user?.preferredLocation;
-        if (profileCity && profileCity.trim()) {
-          const normalizedProfileCity = normalizeCityName(profileCity) || profileCity.trim();
-          return {
-            city: normalizedProfileCity,
-            source: "profile",
-          };
+      let profileUser = options.user;
+      if (profileUser === undefined) {
+        const res = await fetch("/api/auth/me", { credentials: "include" });
+        if (res.ok) {
+          const data = await res.json();
+          profileUser = data?.user || null;
         }
+      }
+      const profileCity = profileUser?.preferredCity || profileUser?.preferredLocation;
+      if (profileCity && profileCity.trim()) {
+        const normalizedProfileCity = normalizeCityName(profileCity) || profileCity.trim();
+        return {
+          city: normalizedProfileCity,
+          source: "profile",
+        };
       }
     } catch (e) {
       console.warn("Profile location check failed:", e);

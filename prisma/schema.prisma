@@ -241,6 +241,10 @@ model Listing {
   blocked           Boolean           @default(false)
 
   @@index([city, area, purpose, propertyType, status])
+  @@index([status, createdAt])
+  @@index([city, status, createdAt])
+  @@index([propertyType, status, createdAt])
+  @@index([ownerId, createdAt])
 }
 
 model ListingCategory {
@@ -304,6 +308,8 @@ model Photo {
   url       String
   listingId String
   listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
 }
 
 model Document {
@@ -342,6 +348,7 @@ model SavedListing {
   createdAt DateTime @default(now())
 
   @@id([userId, listingId])
+  @@index([userId, createdAt])
 }
 
 model Inquiry {
