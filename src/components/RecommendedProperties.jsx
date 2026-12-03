@@ -2,6 +2,7 @@
 
 import React, { useRef, useState, useEffect } from "react";
 import Link from "next/link";
+import ListingLink from "@/components/ListingLink";
 import {
   MapPin,
   ArrowRight,
@@ -149,8 +150,9 @@ export default function RecommendedProperties({ listings = [], error = false }) 
               >
                 {/* Property Image */}
                 <div className="relative h-[160px] w-full overflow-hidden bg-slate-100">
-                  <Link
+                  <ListingLink
                     href={`/listings/${property.id}`}
+                    prefetch={idx < properties.length ? undefined : false}
                     className="block h-full w-full"
                   >
                     {property.image ? (
@@ -167,7 +169,7 @@ export default function RecommendedProperties({ listings = [], error = false }) 
                         Photo coming soon
                       </div>
                     )}
-                  </Link>
+                  </ListingLink>
 
                   {/* Price Badge on Top of Image (99acres style) */}
                   <div className="absolute left-2.5 bottom-2.5 rounded-lg bg-black/75 px-2.5 py-1 text-xs font-black text-white backdrop-blur-xs">
@@ -191,11 +193,15 @@ export default function RecommendedProperties({ listings = [], error = false }) 
 
                 {/* Card Information */}
                 <div className="flex flex-1 flex-col p-3.5">
-                  <Link href={`/listings/${property.id}`} className="block">
+                  <ListingLink
+                    href={`/listings/${property.id}`}
+                    prefetch={false}
+                    className="block"
+                  >
                     <h3 className="text-xs sm:text-sm font-bold text-gray-900 line-clamp-1 group-hover:text-[#c41920] transition-colors">
                       {property.name}
                     </h3>
-                  </Link>
+                  </ListingLink>
 
                   <div className="mt-1.5 flex items-center gap-1 text-[11px] text-gray-500">
                     <MapPin className="h-3 w-3 shrink-0 text-[#c41920]" />
@@ -206,12 +212,13 @@ export default function RecommendedProperties({ listings = [], error = false }) 
 
                   <div className="mt-auto pt-3 flex items-center justify-between text-[11px] text-gray-400 border-t border-gray-100">
                     <span>Posted by Owner</span>
-                    <Link
+                    <ListingLink
                       href={`/listings/${property.id}`}
+                      prefetch={false}
                       className="font-bold text-[#c41920] hover:underline"
                     >
                       View &rarr;
-                    </Link>
+                    </ListingLink>
                   </div>
                 </div>
               </div>

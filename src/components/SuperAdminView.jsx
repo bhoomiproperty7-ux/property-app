@@ -202,7 +202,11 @@ export default function SuperAdminView({
                     <div className="space-y-1">
                       <div className="flex items-center gap-2.5">
                         <Link
-                          href={`/listings/${listing.id}`}
+                          href={
+                            ["APPROVED", "ACTIVE"].includes(listing.status)
+                              ? `/listings/${listing.id}`
+                              : `/listings/${listing.id}/preview`
+                          }
                           className="font-display text-base font-bold text-gray-900 hover:text-[#c41920] transition"
                         >
                           {listing.title}

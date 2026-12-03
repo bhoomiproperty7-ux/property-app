@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import ListingLink from "@/components/ListingLink";
 import {
   MapPin,
   ArrowRight,
@@ -224,13 +225,13 @@ export default function BrandedResidences({ groupedData = {}, listings = [] }) {
                   </div>
 
                   {/* CTA */}
-                  <Link
+                  <ListingLink
                     href={`/listings/${residence.id}`}
                     className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-[#fff1f2] border border-[#c41920]/20 py-2.5 text-sm font-semibold text-[#c41920] transition-colors duration-200 hover:bg-[#c41920] hover:text-white"
                   >
                     Explore Residence
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                  </Link>
+                  </ListingLink>
                 </div>
               </div>
             ))

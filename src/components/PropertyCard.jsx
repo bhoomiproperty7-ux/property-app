@@ -1,7 +1,7 @@
 "use client";
 import { ADMIN_CONTACT } from "@/lib/adminContact";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import ListingLink from "@/components/ListingLink";
 import { MapPin, ArrowRight, BadgeCheck } from "lucide-react";
 import OptimizedImage from "@/components/OptimizedImage";
 import SaveListingButton from "@/components/SaveListingButton";
@@ -42,7 +42,7 @@ export default function PropertyCard({ listing, variant, badge, actions, childre
   return (
     <article className="group overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-[0_8px_30px_rgba(22,48,43,.06)] transition hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(22,48,43,.12)]">
       <div className="relative aspect-[4/3] overflow-hidden bg-paper-dim">
-        <Link href={`/listings/${listing.id}`} className="block h-full">
+        <ListingLink href={`/listings/${listing.id}`} className="block h-full">
           {photo ? (
             <OptimizedImage
               src={photo}
@@ -57,7 +57,7 @@ export default function PropertyCard({ listing, variant, badge, actions, childre
               Photo coming soon
             </div>
           )}
-        </Link>
+        </ListingLink>
         <div className="absolute left-3 top-3 flex gap-2">
           <span className="rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-moss-deep shadow-sm">
             {listing.owner?.verified ? "✓ Owner verified" : "✓ Listing reviewed"}
@@ -106,11 +106,11 @@ export default function PropertyCard({ listing, variant, badge, actions, childre
         </div>
 
         {/* 3. Title */}
-        <Link href={`/listings/${listing.id}`} className="mt-1 block">
+        <ListingLink href={`/listings/${listing.id}`} className="mt-1 block">
           <h3 className="line-clamp-1 font-semibold text-ink group-hover:text-[#c41920]">
             {listing.title}
           </h3>
-        </Link>
+        </ListingLink>
         {facts.filter(Boolean).length > 0 && (
           <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-y border-ink/8 py-2 text-xs text-ink-soft">
             {facts.filter(Boolean).map((f) => (
@@ -246,11 +246,11 @@ function TrendingCard({ listing }) {
         </p>
 
         {/* 3. Title */}
-        <Link href={`/listings/${project.id}`} className="mt-1 block">
+        <ListingLink href={`/listings/${project.id}`} className="mt-1 block">
           <h3 className="line-clamp-1 text-lg font-bold text-[#171717] transition group-hover:text-[#c41920]">
             {project.name}
           </h3>
-        </Link>
+        </ListingLink>
 
         {/* Divider */}
         <div className="my-4 h-px bg-gray-100" />
@@ -278,13 +278,13 @@ function TrendingCard({ listing }) {
         </div>
 
         {/* Button */}
-        <Link
+        <ListingLink
           href={`/listings/${project.id}`}
           className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-[#fff1f2] border border-[#c41920]/20 py-2.5 text-sm font-semibold text-[#c41920] transition-colors duration-200 hover:bg-[#c41920] hover:text-white"
         >
           View Details
           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-        </Link>
+        </ListingLink>
       </div>
     </div>
   );
@@ -299,7 +299,7 @@ function DashboardCard({ listing, badge, actions }) {
     <div className="group relative flex flex-col w-full max-w-[290px] sm:w-[285px] shrink-0 rounded-2xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:border-[#c41920] overflow-hidden">
       {/* TOP IMAGE - exact 175px height matching homepage recommended */}
       <div className="relative h-[175px] w-full overflow-hidden bg-slate-100">
-        <Link href={`/listings/${listing.id}`} className="block h-full w-full">
+        <ListingLink href={`/listings/${listing.id}`} className="block h-full w-full">
           {photo ? (
             <OptimizedImage
               src={photo}
@@ -314,7 +314,7 @@ function DashboardCard({ listing, badge, actions }) {
               Photo coming soon
             </div>
           )}
-        </Link>
+        </ListingLink>
 
         {/* Top-Left RERA / Verified Badge */}
         <div className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-gray-800 shadow-sm backdrop-blur-xs pointer-events-none">
@@ -360,11 +360,11 @@ function DashboardCard({ listing, badge, actions }) {
         </p>
 
         {/* 3. Property Name */}
-        <Link href={`/listings/${listing.id}`} className="mt-1">
+        <ListingLink href={`/listings/${listing.id}`} className="mt-1">
           <h3 className="line-clamp-1 text-[15px] sm:text-base font-bold text-[#171717] transition-colors hover:text-[#c41920]">
             {listing.title}
           </h3>
-        </Link>
+        </ListingLink>
 
         {/* Property Type / Area */}
         <div className="mt-2 flex items-center justify-between text-[11px] text-gray-500 font-medium">
@@ -377,13 +377,13 @@ function DashboardCard({ listing, badge, actions }) {
         {/* Actions or View Property */}
         <div className="mt-3.5 flex items-center gap-2 pt-3 border-t border-gray-100">
           {actions || (
-            <Link
+            <ListingLink
               href={`/listings/${listing.id}`}
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#c41920] py-2 text-xs font-bold text-[#c41920] transition-all hover:bg-[#c41920] hover:text-white"
             >
               View Property
               <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            </ListingLink>
           )}
         </div>
       </div>

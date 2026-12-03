@@ -84,6 +84,7 @@ export async function PATCH(req, { params }) {
   if (body?.status === "PENDING") {
     if (listing.ownerId !== auth.user.id || listing.status !== "REJECTED") return NextResponse.json({ error: "Only a rejected listing can be resubmitted by its owner" }, { status: 403 });
     const updated = await prisma.listing.update({ where: { id }, data: { status: "PENDING", rejectionReason: null } });
+    invalidateListingsCache({ listingId: id });
     return NextResponse.json({ listing: updated });
   }
   if (!["AREA_ADMIN", "SUPER_ADMIN"].includes(auth.user.role)) return NextResponse.json({ error: "Admin permission required" }, { status: 403 });

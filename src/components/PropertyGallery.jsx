@@ -57,19 +57,7 @@ export default function PropertyGallery({ photos = [], title }) {
         {/* =========================================
             MAIN FULL IMAGE VIEW (Left/Center)
         ========================================== */}
-        <div className="relative flex-1 h-[340px] sm:h-[420px] md:h-[500px] lg:h-[520px] overflow-hidden rounded-2xl bg-black group select-none">
-          {/* Ambient blurred backdrop */}
-          <OptimizedImage
-            src={currentPhotoUrl}
-            alt=""
-            fill
-            optimizeWidth={600}
-            quality={40}
-            sizes="(max-width: 768px) 100vw, 75vw"
-            aria-hidden="true"
-            className="object-cover blur-2xl opacity-40 scale-110 pointer-events-none"
-          />
-
+        <div className="relative flex-1 h-[340px] sm:h-[420px] md:h-[500px] lg:h-[520px] overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_center,_#27272a_0%,_#09090b_100%)] group select-none">
           {/* Main Photo (Click to open fullscreen) */}
           <OptimizedImage
             key={currentPhotoUrl}
@@ -77,8 +65,8 @@ export default function PropertyGallery({ photos = [], title }) {
             alt={`${title} - Photo ${selectedIndex + 1}`}
             fill
             priority={selectedIndex === 0}
-            optimizeWidth={1400}
-            sizes="(max-width: 768px) 100vw, 75vw"
+            optimizeWidth={1200}
+            sizes="(max-width: 768px) 100vw, 70vw"
             className="relative z-10 object-cover cursor-pointer transition duration-300 group-hover:scale-[1.01]"
             onClick={() => setLightboxIndex(selectedIndex)}
           />
@@ -180,8 +168,9 @@ export default function PropertyGallery({ photos = [], title }) {
                     src={url}
                     alt={`${title} thumbnail ${index + 1}`}
                     fill
-                    optimizeWidth={320}
-                    sizes="(max-width: 768px) 120px, 280px"
+                    loading="lazy"
+                    optimizeWidth={240}
+                    sizes="(max-width: 768px) 120px, 260px"
                     className="object-cover transition duration-300 group-hover/thumb:scale-105"
                   />
 
@@ -238,10 +227,14 @@ export default function PropertyGallery({ photos = [], title }) {
 
           {/* Central Viewer */}
           <div className="relative flex flex-1 items-center justify-center overflow-hidden p-4 sm:p-8">
-            <img
+            <OptimizedImage
               src={getUrl(photos[lightboxIndex])}
               alt={`${title} fullscreen photo ${lightboxIndex + 1}`}
-              className="max-h-[75vh] max-w-full rounded-xl object-contain shadow-2xl transition-all duration-300"
+              width={1400}
+              height={900}
+              optimizeWidth={1400}
+              sizes="100vw"
+              className="max-h-[75vh] w-auto max-w-full rounded-xl object-contain shadow-2xl transition-all duration-300"
             />
 
             {count > 1 && (
@@ -286,7 +279,15 @@ export default function PropertyGallery({ photos = [], title }) {
                         : "opacity-50 hover:opacity-90"
                     }`}
                   >
-                    <img src={url} alt="" className="h-full w-full object-cover" />
+                    <OptimizedImage
+                      src={url}
+                      alt=""
+                      fill
+                      loading="lazy"
+                      optimizeWidth={160}
+                      sizes="80px"
+                      className="object-cover"
+                    />
                   </button>
                 );
               })}

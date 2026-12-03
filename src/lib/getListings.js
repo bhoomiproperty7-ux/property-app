@@ -1,6 +1,55 @@
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { prisma } from "./prisma.js";
 import { serializeForClient } from "./formatters.js";
+
+export const DETAIL_LISTING_SELECT = {
+  id: true,
+  title: true,
+  purpose: true,
+  propertyType: true,
+  postedBy: true,
+  status: true,
+  city: true,
+  area: true,
+  price: true,
+  sizeValue: true,
+  sizeUnit: true,
+  plotLength: true,
+  plotWidth: true,
+  facing: true,
+  bedrooms: true,
+  bathrooms: true,
+  floorNumber: true,
+  totalFloors: true,
+  furnishing: true,
+  propertyAgeYears: true,
+  possession: true,
+  ownershipType: true,
+  reraNumber: true,
+  authorityApproved: true,
+  amenities: true,
+  roadWidthFt: true,
+  isCornerPlot: true,
+  nearbyLandmark: true,
+  negotiable: true,
+  loanAvailable: true,
+  description: true,
+  createdAt: true,
+  updatedAt: true,
+  ownerId: true,
+  photos: {
+    select: { id: true, url: true },
+  },
+  owner: {
+    select: {
+      name: true,
+      role: true,
+      brokerAgency: true,
+      verified: true,
+    },
+  },
+};
 
 export const LISTING_CARD_SELECT = {
   id: true,
@@ -181,7 +230,7 @@ export async function getAllApprovedListings(where = {}, options = {}) {
 
   return unstable_cache(
     async () => {
-      const fullWhere = { ...where, status: "APPROVED" };
+      const fullWhere = { ...where, status: { in: ["APPROVED", "ACTIVE"] } };
       const [total, listings] = await Promise.all([
         prisma.listing.count({ where: fullWhere }),
         prisma.listing.findMany({
@@ -261,66 +310,109 @@ export async function getCachedApprovedListingById(id) {
   return unstable_cache(
     async () => {
       const listing = await prisma.listing.findFirst({
-        where: { id, status: "APPROVED" },
-        include: {
-          photos: true,
-          owner: {
-            select: {
-              name: true,
-              phone: true,
-              role: true,
-              brokerAgency: true,
-              verified: true,
-            },
-          },
-        },
+        where: { id, status: { in: ["APPROVED", "ACTIVE"] } },
+        select: DETAIL_LISTING_SELECT,
       });
       return listing ? serializeForClient(listing) : null;
     },
-    ["public-listing-detail-v1", id],
-    { tags: ["listings"], revalidate: 60 },
+    ["public-listing-detail-v2", id],
+    { tags: ["listings", `listing-${id}`], revalidate: 60 },
   )();
 }
 
-export async function getCachedRelatedListings(listingId, { city, propertyType, purpose }) {
-  if (!process.env.DATABASE_URL || !listingId) return [];
+export const getCachedListingDetail = cache(async (id) =>
+  getCachedApprovedListingById(id),
+);
+
+export const getPrivateListingForPreview = cache(async (id) => {
+  if (!process.env.DATABASE_URL || !id) return null;
+  const listing = await prisma.listing.findUnique({
+    where: { id },
+    select: {
+      ...DETAIL_LISTING_SELECT,
+      rejectionReason: true,
+    },
+  });
+  return listing ? serializeForClient(listing) : null;
+});
+
+export const getTopApprovedListingIds = unstable_cache(
+  async (limit = 24) => {
+    if (!process.env.DATABASE_URL) return [];
+    try {
+      const rows = await prisma.listing.findMany({
+        where: { status: { in: ["APPROVED", "ACTIVE"] } },
+        select: { id: true },
+        orderBy: { createdAt: "desc" },
+        take: limit,
+      });
+      return rows.map((row) => row.id);
+    } catch {
+      return [];
+    }
+  },
+  ["top-approved-listing-ids-v1"],
+  { tags: ["listings"], revalidate: 60 },
+);
+
+async function getCachedRelatedPool(city, propertyType, purpose) {
+  if (!process.env.DATABASE_URL) return [];
+  const keyCity = city || "";
+  const keyType = propertyType || "";
+  const keyPurpose = purpose || "";
+
   return unstable_cache(
     async () => {
-      const baseWhere = { status: "APPROVED", id: { not: listingId } };
+      const baseWhere = { status: { in: ["APPROVED", "ACTIVE"] } };
       const [cityMatches, fallbackMatches] = await Promise.all([
-        prisma.listing.findMany({
-          where: { ...baseWhere, city },
-          select: LISTING_CARD_SELECT,
-          orderBy: { createdAt: "desc" },
-          take: 6,
-        }),
+        keyCity
+          ? prisma.listing.findMany({
+              where: { ...baseWhere, city: keyCity },
+              select: LISTING_CARD_SELECT,
+              orderBy: { createdAt: "desc" },
+              take: 8,
+            })
+          : Promise.resolve([]),
         prisma.listing.findMany({
           where: {
             ...baseWhere,
-            ...(propertyType || purpose ? { OR: [{ propertyType, purpose }, { city: { not: city } }] } : {}),
+            ...(keyType || keyPurpose
+              ? {
+                  OR: [
+                    { ...(keyType ? { propertyType: keyType } : {}), ...(keyPurpose ? { purpose: keyPurpose } : {}) },
+                    ...(keyCity ? [{ city: { not: keyCity } }] : []),
+                  ],
+                }
+              : {}),
           },
           select: LISTING_CARD_SELECT,
           orderBy: { createdAt: "desc" },
-          take: 6,
+          take: 8,
         }),
       ]);
 
       const combined = [...cityMatches, ...fallbackMatches];
       combined.sort((a, b) => {
         const score = (x) =>
-          (x.city === city ? 4 : 0) +
-          (x.propertyType === propertyType ? 2 : 0) +
-          (x.purpose === purpose ? 1 : 0);
+          (x.city === keyCity ? 4 : 0) +
+          (x.propertyType === keyType ? 2 : 0) +
+          (x.purpose === keyPurpose ? 1 : 0);
         return score(b) - score(a);
       });
 
       return serializeForClient(
-        Array.from(new Map(combined.map((item) => [item.id, item])).values()).slice(0, 4),
+        Array.from(new Map(combined.map((item) => [item.id, item])).values()).slice(0, 8),
       );
     },
-    ["related-listings-v1", listingId, city || "", propertyType || "", purpose || ""],
+    ["related-listings-pool-v2", keyCity, keyType, keyPurpose],
     { tags: ["listings"], revalidate: 60 },
   )();
+}
+
+export async function getCachedRelatedListings(listingId, { city, propertyType, purpose }) {
+  if (!process.env.DATABASE_URL || !listingId) return [];
+  const pool = await getCachedRelatedPool(city, propertyType, purpose);
+  return pool.filter((item) => item.id !== listingId).slice(0, 4);
 }
 
 export async function getPendingCategoryCount(categoryValue) {

@@ -9,7 +9,9 @@ export function invalidateListingsCache({ listingId } = {}) {
     revalidatePath("/listings");
     revalidatePath("/projects");
     if (listingId) {
+      revalidateTag(`listing-${listingId}`, "max");
       revalidatePath(`/listings/${listingId}`);
+      revalidatePath(`/properties/${listingId}`);
     }
   } catch (err) {
     console.warn("Cache invalidation warning (listings):", err?.message);

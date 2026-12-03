@@ -218,7 +218,14 @@ export default function UserProfileDashboard() {
                     {posted.map((l) => (
                       <ListingCard key={l.id} listing={l} actions={
                         <>
-                          <Link href={`/listings/${l.id}`} className="flex-1 text-center rounded-xl bg-[#c41920] px-2.5 py-2 text-xs font-bold text-white transition hover:bg-[#8e1016]">
+                          <Link
+                            href={
+                              ["APPROVED", "ACTIVE"].includes(l.status)
+                                ? `/listings/${l.id}`
+                                : `/listings/${l.id}/preview`
+                            }
+                            className="flex-1 text-center rounded-xl bg-[#c41920] px-2.5 py-2 text-xs font-bold text-white transition hover:bg-[#8e1016]"
+                          >
                             View Details
                           </Link>
                           <Link href={`/listings/${l.id}/edit`} className="flex-1 text-center rounded-xl border border-gray-200 px-2.5 py-2 text-xs font-bold text-gray-700 transition hover:bg-gray-50">
