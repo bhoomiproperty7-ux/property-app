@@ -28,7 +28,7 @@ export default function PopularBuilders() {
   if (!builders || builders.length === 0) return null;
 
   return (
-    <section className="w-full bg-white py-16 sm:py-20 lg:py-12">
+    <section className="w-full bg-white py-6 sm:py-8">
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
 
         {/* ================= HEADER ================= */}

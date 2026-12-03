@@ -114,11 +114,21 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(196, 25, 
 }
 
 /* Crimson buttons and badge icons have pure white high-contrast icons */
-button[class*="bg-[#c41920]"] svg,
-a[class*="bg-[#c41920]"] svg,
-div[class*="bg-[#c41920]"] > svg.text-white {
+button.bg-\[\#c41920\] svg,
+button.hover\:bg-\[\#c41920\]:hover svg,
+a.bg-\[\#c41920\] svg,
+a.hover\:bg-\[\#c41920\]:hover svg,
+div.bg-\[\#c41920\] > svg.text-white {
   color: #ffffff !important;
   stroke: currentColor !important;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* =================================================================

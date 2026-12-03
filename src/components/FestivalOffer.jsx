@@ -28,7 +28,7 @@ export default function FestivalOffer() {
   if (!offer || offer.isActive === false) return null;
 
   return (
-    <section className="w-full bg-white py-14 sm:py-10 lg:py-20">
+    <section className="w-full bg-white py-4 sm:py-6">
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
 
         {/* MAIN OFFER BANNER */}

@@ -53,11 +53,11 @@ export default async function Page() {
       <Herosection />
 
       {/* 2. Main Page Body Container: Left side scrolls all sections, Right side is STICKY from banner till footer */}
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 lg:py-10">
+      <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
 
           {/* LEFT COLUMN: All Homepage Sections that scroll smoothly together */}
-          <div className="min-w-0 space-y-12 lg:space-y-16 lg:col-span-8 xl:col-span-9">
+          <div className="min-w-0 space-y-6 lg:space-y-8 lg:col-span-8 xl:col-span-9">
             {personalizedLocationData && (
               <PersonalizedPropertiesSection
                 userLocationData={personalizedLocationData}

@@ -7,6 +7,7 @@ import {
   MapPin,
   Mic,
   ChevronDown,
+  Check,
   Map as MapIcon,
 } from "lucide-react";
 
@@ -18,8 +19,10 @@ export default function HeroSection() {
   const [propertyType, setPropertyType] = useState("");
   const [location, setLocation] = useState("");
   const [showLocations, setShowLocations] = useState(false);
+  const [showTypeDropdown, setShowTypeDropdown] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const dropdownRef = useRef(null);
+  const typeDropdownRef = useRef(null);
 
   const tabs = [
     { label: "Cities", key: "Cities" },
@@ -122,15 +125,28 @@ export default function HeroSection() {
 
   const suggestions = getLocationSuggestions();
 
-  // Close suggestions when clicked outside
+  // Close suggestions and type dropdown when clicked outside or Escape pressed
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setShowLocations(false);
       }
+      if (typeDropdownRef.current && !typeDropdownRef.current.contains(e.target)) {
+        setShowTypeDropdown(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setShowLocations(false);
+        setShowTypeDropdown(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   // Speech Recognition (Mic)
@@ -282,12 +298,12 @@ export default function HeroSection() {
       </div>
 
       {/* =========================================================
-          SLIM FLOATING SEARCH BAR (EXACTLY LIKE THE REFERENCE IMAGE)
+          SLIM FLOATING SEARCH BAR
       ========================================================= */}
-      <div className="relative z-20 mx-auto max-w-5xl px-4 -mt-12 sm:-mt-14 md:-mt-16 pb-8 sm:pb-12">
+      <div className="relative z-20 mx-auto max-w-5xl px-4 -mt-12 sm:-mt-14 md:-mt-16 pb-4 sm:pb-6">
         <div className="rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.18)]">
           {/* CATEGORY TABS ROW */}
-          <div className="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar border-b border-slate-100 pb-2 mb-3.5">
+          <div className="flex items-center gap-4 sm:gap-6 overflow-x-auto overflow-y-hidden no-scrollbar border-b border-slate-100 mb-3.5">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.key;
               return (
@@ -295,15 +311,14 @@ export default function HeroSection() {
                   key={tab.key}
                   type="button"
                   onClick={() => handleTabClick(tab)}
-                  className={`relative shrink-0 pb-1.5 text-xs sm:text-[13px] transition-all duration-200 ${isActive
+                  className={`relative shrink-0 pb-2.5 text-xs sm:text-[13px] transition-all duration-200 ${isActive
                       ? "font-bold text-slate-900"
                       : "font-medium text-slate-500 hover:text-slate-800"
                     }`}
                 >
                   {tab.label}
-                  {/* Red underline on active tab like in reference image */}
                   {isActive && (
-                    <span className="absolute bottom-[-9px] left-0 right-0 h-[2.5px] rounded-full bg-[#c41920]" />
+                    <span className="absolute bottom-0 left-0 right-0 h-[2.5px] rounded-full bg-[#c41920]" />
                   )}
                 </button>
               );
@@ -380,20 +395,61 @@ export default function HeroSection() {
               )}
             </div>
 
-            {/* 2. All Types Select Dropdown */}
-            <div className="relative w-full sm:w-44 shrink-0 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 transition-all focus-within:border-[#c41920] focus-within:bg-white">
-              <select
-                value={propertyType}
-                onChange={(e) => setPropertyType(e.target.value)}
-                className="w-full cursor-pointer appearance-none bg-transparent pr-6 text-xs sm:text-sm font-medium text-slate-800 outline-none"
+            {/* 2. Property Type Custom Dropdown */}
+            <div ref={typeDropdownRef} className="relative w-full sm:w-48 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowTypeDropdown((prev) => !prev)}
+                aria-expanded={showTypeDropdown}
+                aria-haspopup="listbox"
+                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs sm:text-sm font-medium transition-all ${
+                  showTypeDropdown
+                    ? "border-[#c41920] bg-white text-slate-900 ring-2 ring-[#c41920]/10"
+                    : "border-slate-200 bg-slate-50/70 text-slate-800 hover:border-slate-300"
+                }`}
               >
-                {propertyTypeOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <span className="truncate">
+                  {propertyTypeOptions.find((opt) => opt.value === propertyType)?.label || "All Types"}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
+                    showTypeDropdown ? "rotate-180 text-[#c41920]" : ""
+                  }`}
+                />
+              </button>
+
+              {showTypeDropdown && (
+                <div
+                  role="listbox"
+                  className="absolute left-0 top-[calc(100%+8px)] z-50 w-full sm:w-56 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl"
+                >
+                  <div className="max-h-64 overflow-y-auto space-y-0.5">
+                    {propertyTypeOptions.map((opt) => {
+                      const isSelected = propertyType === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => {
+                            setPropertyType(opt.value);
+                            setShowTypeDropdown(false);
+                          }}
+                          className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs sm:text-sm transition-colors ${
+                            isSelected
+                              ? "bg-[#fff1f2] font-semibold text-[#c41920]"
+                              : "font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+                          }`}
+                        >
+                          <span>{opt.label}</span>
+                          {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-[#c41920]" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* 3. Red Search Button */}

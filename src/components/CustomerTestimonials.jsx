@@ -52,7 +52,7 @@ export default function CustomerTestimonials() {
   if (!testimonialList.length) return null;
 
   return (
-    <section className="w-full bg-[#f7f6f3] py-16 sm:py-20 lg:py-12">
+    <section className="w-full bg-[#f7f6f3] py-6 sm:py-8">
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
 
         {/* ================= HEADER ================= */}
@@ -200,17 +200,19 @@ export default function CustomerTestimonials() {
           <div className="flex items-center gap-2">
 
             <button
+              type="button"
               onClick={prevSlide}
               aria-label="Previous testimonials"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 transition hover:border-[#c41920] hover:bg-[#c41920] hover:text-white"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#fecdd3] bg-white text-[#c41920] shadow-xs transition hover:border-[#c41920] hover:bg-[#c41920] hover:text-white cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
 
             <button
+              type="button"
               onClick={nextSlide}
               aria-label="Next testimonials"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 transition hover:border-[#c41920] hover:bg-[#c41920] hover:text-white"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-[#fecdd3] bg-white text-[#c41920] shadow-xs transition hover:border-[#c41920] hover:bg-[#c41920] hover:text-white cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
             </button>

@@ -124,7 +124,7 @@ export default function NearbyPropertiesSection() {
   };
 
   return (
-    <section className="w-full bg-[#fbf9f9] py-10 sm:py-14 border-t border-b border-gray-200/70">
+    <section className="w-full bg-[#fbf9f9] py-6 sm:py-8 border-t border-b border-gray-200/70">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         
         {/* Top Header Card */}

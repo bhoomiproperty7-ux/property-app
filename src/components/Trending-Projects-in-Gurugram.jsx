@@ -47,7 +47,7 @@ export default function TrendingProjects({ groupedData = {} }) {
     <section
       onMouseEnter={pauseRotation}
       onMouseLeave={resumeRotation}
-      className="w-full bg-white py-12 sm:py-16 border-b border-gray-100"
+      className="w-full bg-white py-6 sm:py-8 border-b border-gray-100"
     >
       <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
         

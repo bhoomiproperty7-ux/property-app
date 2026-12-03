@@ -57,17 +57,6 @@ const socialLinks = [
   { name: "Twitter", short: "𝕏", href: "https://x.com" },
 ];
 
-const popularSearches = [
-  { name: "Flats in Gurugram", href: "/properties?propertyType=FLAT&city=Gurugram" },
-  { name: "Luxury Apartments", href: "/categories/luxury" },
-  { name: "Plots in Gurugram", href: "/properties?propertyType=PLOT&city=Gurugram" },
-  { name: "New Launch Projects", href: "/projects" },
-  { name: "Commercial Properties", href: "/categories/commercial" },
-  { name: "SCO Plots", href: "/properties?propertyType=PLOT&search=SCO" },
-  { name: "Luxury Villas", href: "/categories/villas" },
-  { name: "Properties in Delhi NCR", href: "/properties?city=Delhi" },
-];
-
 export default function Footer() {
   const pathname = usePathname();
   const [newsletterEmail, setNewsletterEmail] = useState("");
@@ -248,6 +237,24 @@ export default function Footer() {
                 </Link>
               ))}
             </div>
+
+            {/* Legal & Policy Links integrated into upper footer */}
+            <h4 className="mt-8 text-xs font-bold uppercase tracking-[0.16em] text-white/80">
+              Policies &amp; Legal
+            </h4>
+
+            <div className="mt-4 space-y-3">
+              {legalLinks.map((link) => (
+                <Link
+                  key={link.name}
+                  href={link.href}
+                  className="group flex items-center gap-2 text-sm text-white/50 transition hover:text-[#c41920]"
+                >
+                  <ChevronRight className="h-3.5 w-3.5 text-[#c41920] transition-transform group-hover:translate-x-1" />
+                  {link.name}
+                </Link>
+              ))}
+            </div>
           </div>
 
           {/* =================================================
@@ -371,67 +378,21 @@ export default function Footer() {
       </div>
 
       {/* =====================================================
-          POPULAR SEARCHES
+          BOTTOM BAR (COPYRIGHT & POWERED BY)
       ===================================================== */}
-      <div className="border-y border-white/10 bg-[#0d0d0d]">
+      <div className="border-t border-white/10">
+        <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
+          <div className="flex flex-col gap-3 py-5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+            <p className="text-xs leading-5 text-white/35">
+              © 2019–{new Date().getFullYear()} yourdreamland.com. All Rights Reserved.
+              <span className="hidden sm:inline"> · </span>
+              <span className="block sm:inline">A Venture of Kaushraj Global LLP</span>
+            </p>
 
-        <div className="mx-auto max-w-[1400px] px-5 py-8 sm:px-8 lg:px-10">
-
-          <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-white/60">
-            Popular Property Searches
-          </h3>
-
-          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3">
-
-            {popularSearches.map((item) => (
-              <Link
-                key={item.name}
-                href={item.href}
-                className="text-xs text-white/35 transition hover:text-[#c41920]"
-              >
-                {item.name}
-              </Link>
-            ))}
-
+            <p className="text-xs text-white/30">
+              Powered <Link href="https://zentrixinfotech.com/">by ZentrixInfotech</Link>
+            </p>
           </div>
-        </div>
-      </div>
-
-      {/* =====================================================
-          LEGAL / COPYRIGHT
-      ===================================================== */}
-      <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
-
-        <div className="flex flex-col gap-5 py-6 md:flex-row md:items-center md:justify-between">
-
-          <p className="text-xs leading-5 text-white/35">
-            © 2019–{new Date().getFullYear()} yourdreamland.com. All Rights Reserved.
-            <span className="hidden sm:inline"> · </span>
-            A Venture of Kaushraj Global LLP
-          </p>
-
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
-
-            {legalLinks.map((link) => (
-              <Link
-                key={link.name}
-                href={link.href}
-                className="text-xs text-white/35 transition hover:text-[#c41920]"
-              >
-                {link.name}
-              </Link>
-            ))}
-
-          </div>
-        </div>
-
-        
-        <div className="border-t border-white/10 py-5 text-center">
-
-          <p className="text-xs text-white/30">
-            Powered<Link href="https://zentrixinfotech.com/"> by ZentrixInfotech</Link>
-          </p>
-
         </div>
       </div>
 
