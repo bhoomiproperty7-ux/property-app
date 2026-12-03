@@ -1,7 +1,6 @@
-"use client";
-
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
+import OptimizedImage from "@/components/OptimizedImage";
 import {
   ArrowRight,
   Sparkles,
@@ -11,19 +10,8 @@ import {
 } from "lucide-react";
 import defaultOffer from "@/data/festivalOffer.json";
 
-export default function FestivalOffer() {
-  const [offer, setOffer] = useState(defaultOffer);
-
-  useEffect(() => {
-    fetch("/api/admin/festival-offer")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.offer) {
-          setOffer(data.offer);
-        }
-      })
-      .catch(() => {});
-  }, []);
+export default function FestivalOffer({ initialOffer = null }) {
+  const offer = initialOffer || defaultOffer;
 
   if (!offer || offer.isActive === false) return null;
 
@@ -35,10 +23,13 @@ export default function FestivalOffer() {
         <div className="relative min-h-[430px] overflow-hidden rounded-2xl bg-[#171717]">
 
           {/* Background Image */}
-          <img
-            src={offer.bgImage || "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1800&q=90"}
+          <OptimizedImage
+            src={offer.bgImage || "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=80"}
             alt="Luxury Property"
-            className="absolute inset-0 h-full w-full object-cover"
+            fill
+            optimizeWidth={1400}
+            sizes="(max-width: 1024px) 100vw, 1000px"
+            className="object-cover"
           />
 
           {/* Dark Overlay */}

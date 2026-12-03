@@ -1,9 +1,8 @@
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
+import { serializeForClient } from "@/lib/formatters";
 
-// During development, the Prisma client can be older than schema.prisma after
-// a schema change. The SQL fallback keeps category pages usable until `prisma
-// generate` is run again.
-export async function findCategoryPosts({ category, admin = false } = {}) {
+async function queryCategoryPosts({ category, admin = false } = {}) {
   if (prisma.categoryPost) {
     return prisma.categoryPost.findMany({
       where: { ...(category ? { category } : {}), ...(admin ? {} : { isActive: true }) },
@@ -16,6 +15,21 @@ export async function findCategoryPosts({ category, admin = false } = {}) {
   return category
     ? prisma.$queryRawUnsafe(`SELECT * FROM "CategoryPost" ${where} ORDER BY "featured" DESC, "sortOrder" ASC, "createdAt" DESC`, category)
     : prisma.$queryRawUnsafe(`SELECT * FROM "CategoryPost" ${where} ORDER BY "featured" DESC, "sortOrder" ASC, "createdAt" DESC`);
+}
+
+// During development, the Prisma client can be older than schema.prisma after
+// a schema change. The SQL fallback keeps category pages usable until `prisma
+// generate` is run again.
+export async function findCategoryPosts({ category, admin = false } = {}) {
+  if (admin) {
+    return queryCategoryPosts({ category, admin: true });
+  }
+  const key = category || "ALL";
+  return unstable_cache(
+    async () => serializeForClient(await queryCategoryPosts({ category, admin: false })),
+    ["category-posts-v1", key],
+    { tags: ["category-posts"], revalidate: 60 },
+  )();
 }
 
 export async function createCategoryPost(data) {

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import OptimizedImage from "@/components/OptimizedImage";
 import {
   Search,
   MapPin,
@@ -261,13 +262,15 @@ export default function HeroSection() {
           SLIM HERO BANNER (IMAGE FROM YOURDREAMLAND WEBSITE)
       ========================================================= */}
       <div className="relative h-[270px] sm:h-[310px] md:h-[340px] w-full overflow-hidden">
-        {/* Background Image - Yourdreamland website luxury property */}
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-transform duration-1000 hover:scale-105"
-          style={{
-            backgroundImage:
-              "url('https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=2400&q=90')",
-          }}
+        {/* Background Image - Priority LCP image */}
+        <OptimizedImage
+          src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1600&q=80"
+          alt="Luxury Branded Residences"
+          fill
+          priority
+          optimizeWidth={1600}
+          sizes="100vw"
+          className="object-cover transition-transform duration-1000 hover:scale-105"
         />
 
         {/* Multi-layer luxury overlay: Dark silk sheen + warm gold/bronze atmosphere */}

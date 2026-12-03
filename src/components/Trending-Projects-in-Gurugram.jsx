@@ -12,12 +12,12 @@ import {
 import PropertyCard from "@/components/PropertyCard";
 import { useRotatingCitySection } from "@/hooks/useRotatingCitySection";
 
-export default function TrendingProjects({ groupedData = {} }) {
-  const [clientData, setClientData] = useState(groupedData);
+export default function TrendingProjects({ groupedData }) {
+  const [clientData, setClientData] = useState(groupedData || {});
 
   useEffect(() => {
-    if (Object.keys(groupedData || {}).length === 0) {
-      // Client-side fallback fetch
+    if (groupedData === undefined) {
+      // Client-side fallback fetch only when not passed by server
       fetch("/api/homepage/rotating-sections")
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {

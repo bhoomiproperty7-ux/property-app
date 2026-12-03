@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { Images, X, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
+import OptimizedImage from "@/components/OptimizedImage";
 
 export default function PropertyGallery({ photos = [], title }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -58,19 +59,27 @@ export default function PropertyGallery({ photos = [], title }) {
         ========================================== */}
         <div className="relative flex-1 h-[340px] sm:h-[420px] md:h-[500px] lg:h-[520px] overflow-hidden rounded-2xl bg-black group select-none">
           {/* Ambient blurred backdrop */}
-          <img
+          <OptimizedImage
             src={currentPhotoUrl}
             alt=""
+            fill
+            optimizeWidth={600}
+            quality={40}
+            sizes="(max-width: 768px) 100vw, 75vw"
             aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-110 pointer-events-none"
+            className="object-cover blur-2xl opacity-40 scale-110 pointer-events-none"
           />
 
           {/* Main Photo (Click to open fullscreen) */}
-          <img
+          <OptimizedImage
             key={currentPhotoUrl}
             src={currentPhotoUrl}
             alt={`${title} - Photo ${selectedIndex + 1}`}
-            className="relative z-10 h-full w-full object-cover cursor-pointer transition duration-300 group-hover:scale-[1.01]"
+            fill
+            priority={selectedIndex === 0}
+            optimizeWidth={1400}
+            sizes="(max-width: 768px) 100vw, 75vw"
+            className="relative z-10 object-cover cursor-pointer transition duration-300 group-hover:scale-[1.01]"
             onClick={() => setLightboxIndex(selectedIndex)}
           />
 
@@ -167,10 +176,13 @@ export default function PropertyGallery({ photos = [], title }) {
                       : "opacity-75 hover:opacity-100 hover:ring-2 hover:ring-gray-400"
                   } w-[100px] h-[72px] sm:w-[120px] sm:h-[84px] md:w-full md:h-[115px] lg:md:h-[120px]`}
                 >
-                  <img
+                  <OptimizedImage
                     src={url}
                     alt={`${title} thumbnail ${index + 1}`}
-                    className="h-full w-full object-cover transition duration-300 group-hover/thumb:scale-105"
+                    fill
+                    optimizeWidth={320}
+                    sizes="(max-width: 768px) 120px, 280px"
+                    className="object-cover transition duration-300 group-hover/thumb:scale-105"
                   />
 
                   {/* Thumbnail number tag */}

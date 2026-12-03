@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/serverAuth";
 import { saveRecycleBinItem } from "@/lib/recycleBin";
+import { invalidateHomepageContentCache } from "@/lib/cacheInvalidation";
 import fs from "fs";
 import path from "path";
 
@@ -45,6 +46,7 @@ export async function PATCH(req) {
     };
 
     writeOffer(updated);
+    invalidateHomepageContentCache();
     return NextResponse.json({ ok: true, offer: updated });
   } catch (error) {
     return NextResponse.json({ error: error.message || "Failed to update offer" }, { status: 500 });
@@ -85,6 +87,7 @@ export async function DELETE(req) {
 
     // 2. Mark inactive
     writeOffer({ ...current, isActive: false });
+    invalidateHomepageContentCache();
 
     return NextResponse.json({ ok: true, message: "Festival offer moved to Recycle Bin" });
   } catch (error) {

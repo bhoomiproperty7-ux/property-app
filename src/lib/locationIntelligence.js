@@ -7,9 +7,12 @@ import {
   INDIAN_CITIES,
 } from "./indianLocations.js";
 
-const DEFAULT_INCLUDE = {
-  photos: true,
-  owner: { select: { verified: true, name: true, role: true } },
+import { LISTING_CARD_SELECT } from "./getListings.js";
+
+const DEFAULT_SELECT = {
+  ...LISTING_CARD_SELECT,
+  mapLat: true,
+  mapLng: true,
 };
 
 /**
@@ -56,7 +59,7 @@ export async function getUserLocationRecommendations(preferredLocationInput, opt
         status: { in: ["APPROVED", "ACTIVE"] },
         id: { notIn: excludeIds },
       },
-      include: DEFAULT_INCLUDE,
+      select: DEFAULT_SELECT,
       orderBy: { createdAt: "desc" },
       take: limit,
     });
@@ -98,7 +101,7 @@ export async function getUserLocationRecommendations(preferredLocationInput, opt
           area: { contains: targetLocality, mode: "insensitive" },
           id: { notIn: Array.from(seenIds) },
         },
-        include: DEFAULT_INCLUDE,
+        select: DEFAULT_SELECT,
         orderBy: { createdAt: "desc" },
         take: limit,
       });
@@ -118,7 +121,7 @@ export async function getUserLocationRecommendations(preferredLocationInput, opt
           city: { equals: targetCity, mode: "insensitive" },
           id: { notIn: Array.from(seenIds) },
         },
-        include: DEFAULT_INCLUDE,
+        select: DEFAULT_SELECT,
         orderBy: { createdAt: "desc" },
         take: limit - exactProperties.length,
       });
@@ -139,7 +142,7 @@ export async function getUserLocationRecommendations(preferredLocationInput, opt
           city: { in: nearbyCityList, mode: "insensitive" },
           id: { notIn: Array.from(seenIds) },
         },
-        include: DEFAULT_INCLUDE,
+        select: DEFAULT_SELECT,
         orderBy: { createdAt: "desc" },
         take: limit,
       });
@@ -174,7 +177,7 @@ export async function getUserLocationRecommendations(preferredLocationInput, opt
           status: { in: ["APPROVED", "ACTIVE"] },
           id: { notIn: Array.from(seenIds) },
         },
-        include: DEFAULT_INCLUDE,
+        select: DEFAULT_SELECT,
         orderBy: { createdAt: "desc" },
         take: limit - totalFound,
       });

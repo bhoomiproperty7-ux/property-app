@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/serverAuth";
 import { CONTENT_CATEGORIES, toSlug } from "@/lib/contentCategories";
 import { findCategoryPosts, createCategoryPost } from "@/lib/categoryPosts";
+import { invalidateCategoryCache } from "@/lib/cacheInvalidation";
 
 const categoryValues = CONTENT_CATEGORIES.map((item) => item.value);
 
@@ -46,6 +47,7 @@ export async function POST(req) {
   if (parsed.error) return NextResponse.json({ error: parsed.error }, { status: 400 });
   try {
     const post = await createCategoryPost(parsed.data);
+    invalidateCategoryCache(post?.category);
     return NextResponse.json({ post }, { status: 201 });
   } catch (error) {
     if (error.code === "P2002") return NextResponse.json({ error: "That slug already exists in this category" }, { status: 409 });

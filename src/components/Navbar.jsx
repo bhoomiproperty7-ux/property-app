@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import YourdreamlandMark from "@/components/YourdreamlandMark";
+import { useAuth } from "@/components/AuthProvider";
 import {
   Search,
   MapPin,
@@ -99,7 +100,7 @@ const locationsData = {
 };
 
 export default function Navbar() {
-  const [user, setUser] = useState(undefined);
+  const { user, clearAuth } = useAuth();
   const [mobileMenu, setMobileMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [lockedNotice, setLockedNotice] = useState(false);
@@ -261,16 +262,9 @@ export default function Navbar() {
   }
 
   useEffect(() => {
-    // Scrolled search bar should ONLY ever appear on the home page past the hero section
-    const isHomePage = pathname === "/";
-
-    if (!isHomePage) {
-      setScrolled(false);
-      return;
-    }
+    if (pathname !== "/") return;
 
     const handleScroll = () => {
-      // On homepage, trigger once user scrolls past the Hero Section search bar (~350px)
       setScrolled(window.scrollY > 350);
     };
 
@@ -280,22 +274,7 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, [pathname]);
 
-  useEffect(() => {
-    let active = true;
-
-    fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : { user: null }))
-      .then((d) => {
-        if (active) setUser(d.user);
-      })
-      .catch(() => {
-        if (active) setUser(null);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [pathname]);
+  const isHeaderCompact = pathname === "/" && scrolled;
 
   async function logout() {
     await fetch("/api/auth/logout", {
@@ -303,8 +282,8 @@ export default function Navbar() {
       credentials: "include",
     });
 
-    window.dispatchEvent(new Event("yourdreamland-auth-changed"));
-    setUser(null);
+    clearAuth();
+    window.dispatchEvent(new CustomEvent("yourdreamland-auth-changed", { detail: { loggedOut: true } }));
     router.push("/");
     router.refresh();
   }
@@ -326,7 +305,7 @@ export default function Navbar() {
 
           {/* ================= HEADER BAR ================= */}
           <div
-            className={`flex items-center justify-between gap-5 transition-all duration-300 ${scrolled ? "h-14 sm:h-16" : "h-20"
+            className={`flex items-center justify-between gap-5 transition-all duration-300 ${isHeaderCompact ? "h-14 sm:h-16" : "h-20"
               }`}
           >
 

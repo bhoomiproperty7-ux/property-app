@@ -5,6 +5,7 @@ import { enumValue, number, PURPOSES, PROPERTY_TYPES, text, validateListingRequi
 import { notifyEmail } from "@/lib/mailer";
 import { categoryFromSlug } from "@/lib/contentCategories";
 import { listingFilters } from "@/lib/listingFilters";
+import { invalidateListingsCache } from "@/lib/cacheInvalidation";
 
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
@@ -75,6 +76,7 @@ export async function POST(req) {
   }
   if (Object.values(data).some((value) => value === null)) return NextResponse.json({ error: "One or more optional fields are invalid" }, { status: 400 });
   const listing = await prisma.listing.create({ data: { ...data, photos: { create: photos.map((url) => ({ url })) }, categories: { create: categories.map((category) => ({ category })) } }, include: { photos: true, categories: true } });
+  invalidateListingsCache({ listingId: listing.id });
   const origin = new URL(req.url).origin;
   notifyEmail({ to: auth.user.email, subject: "Your property is under review", heading: "Listing submitted", message: `“${listing.title}” has been submitted for review. We will notify you when its status changes.`, action: { label: "View dashboard", url: `${origin}/dashboard` } });
   const reviewers = await prisma.user.findMany({ where: { OR: [{ role: "SUPER_ADMIN" }, { role: "AREA_ADMIN", adminArea: listing.city }] }, select: { email: true } });

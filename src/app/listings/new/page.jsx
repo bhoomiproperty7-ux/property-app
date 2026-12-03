@@ -7,6 +7,7 @@ import { PROPERTY_TYPES_BY_PURPOSE } from "@/lib/listingFields";
 import { PURPOSES, PROPERTY_TYPES, validateListingRequiredFields } from "@/lib/validation";
 import PropertyCategorySelector from "@/components/PropertyCategorySelector";
 import { MEASUREMENT_UNITS, calculateEstimatedUnitRate } from "@/lib/unitConversions";
+import { useAuth } from "@/components/AuthProvider";
 const initial = {
   title: "",
   propertyType: "",
@@ -46,27 +47,20 @@ export default function NewListingPage() {
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState([]);
 
+  const { user, loading: authLoading } = useAuth();
+
   useEffect(() => {
-    let active = true;
-    fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : { user: null }))
-      .then(({ user }) => {
-        if (!active) return;
-        if (!user) {
-          router.replace(`/login?next=${encodeURIComponent(pathname)}&redirect=${encodeURIComponent(pathname)}`);
-          return;
-        }
-        if (user.verificationStatus !== "ACTIVE" && !["AREA_ADMIN", "SUPER_ADMIN"].includes(user.role)) {
-          setAccess("LOCKED");
-          return;
-        }
-        setAccess(true);
-      })
-      .catch(() => {
-        if (active) router.replace(`/login?next=${encodeURIComponent(pathname)}&redirect=${encodeURIComponent(pathname)}`);
-      });
-    return () => { active = false; };
-  }, [pathname, router]);
+    if (authLoading) return;
+    if (!user) {
+      router.replace(`/login?next=${encodeURIComponent(pathname)}&redirect=${encodeURIComponent(pathname)}`);
+      return;
+    }
+    if (user.verificationStatus !== "ACTIVE" && !["AREA_ADMIN", "SUPER_ADMIN"].includes(user.role)) {
+      setAccess("LOCKED");
+      return;
+    }
+    setAccess(true);
+  }, [authLoading, user, pathname, router]);
 
   if (access === "LOCKED") {
     return (

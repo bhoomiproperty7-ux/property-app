@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/serverAuth";
+import { invalidateHomepageContentCache } from "@/lib/cacheInvalidation";
 
 function normalizeSection(section) {
   return {
@@ -123,6 +124,7 @@ export async function POST(req) {
     },
   });
 
+  invalidateHomepageContentCache();
   return NextResponse.json({ section: normalizeSection(section) });
 }
 
@@ -141,5 +143,6 @@ export async function DELETE(req) {
   }
 
   await prisma.homepageSection.delete({ where: { id: sectionId } });
+  invalidateHomepageContentCache();
   return NextResponse.json({ ok: true });
 }

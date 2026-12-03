@@ -3,12 +3,14 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Phone, Calendar, Heart, Share2, MessageCircle } from "lucide-react";
 import { ADMIN_CONTACT } from "@/lib/adminContact";
+import { useAuth } from "@/components/AuthProvider";
 
 export default function PropertyActions({ listing, compact = false, isLoggedIn = false }) {
   const router = useRouter();
-  const [saved, setSaved] = useState(false);
+  const { user, isSaved, toggleSave } = useAuth();
   const [open, setOpen] = useState(false);
-  const [userLoggedIn, setUserLoggedIn] = useState(isLoggedIn);
+  const userLoggedIn = user === undefined ? isLoggedIn : Boolean(user);
+  const saved = isSaved(listing.id);
   const [message, setMessage] = useState(
     `Hi, I am interested in ${listing.title} at ${listing.area}, ${listing.city}. Please share complete details and your best quote.`,
   );
@@ -29,48 +31,8 @@ export default function PropertyActions({ listing, compact = false, isLoggedIn =
     return () => window.removeEventListener("open-property-inquiry", handleOpenInquiry);
   }, [userLoggedIn, listing.id, router]);
 
-  useEffect(() => {
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.user) {
-          setUserLoggedIn(true);
-        } else if (data && !data.user) {
-          setUserLoggedIn(false);
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (userLoggedIn === false) {
-      setSaved(false);
-      return;
-    }
-    if (userLoggedIn === true) {
-      fetch("/api/saved", { credentials: "include", cache: "no-store" })
-        .then((response) => (response.ok ? response.json() : { ids: [] }))
-        .then((data) => setSaved((data.ids || []).includes(listing.id)))
-        .catch(() => setSaved(false));
-    }
-  }, [listing.id, userLoggedIn]);
-
   async function save() {
-    if (!userLoggedIn) {
-      return router.push(`/login?next=/listings/${listing.id}`);
-    }
-    const res = await fetch(
-      `/api/saved${saved ? `?listingId=${listing.id}` : ""}`,
-      {
-        method: saved ? "DELETE" : "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        ...(saved ? {} : { body: JSON.stringify({ listingId: listing.id }) }),
-      },
-    );
-    if (res.status === 401)
-      return router.push(`/login?next=/listings/${listing.id}`);
-    if (res.ok) setSaved(!saved);
+    await toggleSave(listing.id);
   }
 
   async function enquire() {

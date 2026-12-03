@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   User,
   Mail,
@@ -264,9 +265,12 @@ export default function SignupPage() {
     <main className="login-page-shell">
       {/* ── LEFT: Hero Visual ── */}
       <div className="login-hero-panel" aria-hidden="true">
-        <img
+        <Image
           src="/signup-hero.jpg"
           alt=""
+          fill
+          priority
+          sizes="50vw"
           className="login-hero-img"
           draggable={false}
         />

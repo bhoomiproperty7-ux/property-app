@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
+import { useAuth } from "@/components/AuthProvider";
 import {
   X,
   ShieldCheck,
@@ -15,14 +16,14 @@ import {
 } from "lucide-react";
 
 export default function AccountVerifiedModal() {
+  const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
-  const [user, setUser] = useState(null);
   const pathname = usePathname();
   const router = useRouter();
 
-  const checkVerificationStatus = () => {
-    // Do not show on admin pages or login/signup
+  useEffect(() => {
     if (
+      !user ||
       pathname.startsWith("/admin") ||
       pathname === "/login" ||
       pathname === "/signup"
@@ -30,51 +31,33 @@ export default function AccountVerifiedModal() {
       return;
     }
 
-    fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { user: null }))
-      .then((data) => {
-        const currentUser = data?.user;
-        if (!currentUser) return;
+    const isVerified =
+      user.verificationStatus === "ACTIVE" ||
+      user.verified === true ||
+      ["AREA_ADMIN", "SUPER_ADMIN"].includes(user.role);
 
-        setUser(currentUser);
-
-        const isVerified =
-          currentUser.verificationStatus === "ACTIVE" ||
-          currentUser.verified === true ||
-          ["AREA_ADMIN", "SUPER_ADMIN"].includes(currentUser.role);
-
-        if (isVerified) {
-          try {
-            const alreadySeen = localStorage.getItem(
-              `yourdreamland_verified_popup_seen_${currentUser.id}`
-            );
-            if (!alreadySeen) {
-              // Show popup after brief delay for smooth appearance
-              const timer = setTimeout(() => setIsOpen(true), 800);
-              return () => clearTimeout(timer);
-            }
-          } catch {
-            // ignore localStorage error
-          }
+    if (isVerified) {
+      try {
+        const alreadySeen = localStorage.getItem(
+          `yourdreamland_verified_popup_seen_${user.id}`
+        );
+        if (!alreadySeen) {
+          const timer = setTimeout(() => setIsOpen(true), 800);
+          return () => clearTimeout(timer);
         }
-      })
-      .catch(() => {});
-  };
+      } catch {
+        // ignore localStorage error
+      }
+    }
+  }, [user, pathname]);
 
   useEffect(() => {
-    checkVerificationStatus();
-
-    const handleAuthChange = () => checkVerificationStatus();
     const handleManualShow = () => setIsOpen(true);
-
-    window.addEventListener("yourdreamland-auth-changed", handleAuthChange);
     window.addEventListener("yourdreamland-show-verified-popup", handleManualShow);
-
     return () => {
-      window.removeEventListener("yourdreamland-auth-changed", handleAuthChange);
       window.removeEventListener("yourdreamland-show-verified-popup", handleManualShow);
     };
-  }, [pathname]);
+  }, []);
 
   // Handle Close & Remember dismissal
   const handleClose = () => {

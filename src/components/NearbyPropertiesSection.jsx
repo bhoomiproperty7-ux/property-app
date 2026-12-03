@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { 
   MapPin, 
@@ -15,23 +15,50 @@ import {
 import PropertyCard from "@/components/PropertyCard";
 import { detectCity, saveUserCity } from "@/lib/detectCity";
 import { CITIES, getNearbyCitySuggestions, normalizeCityName } from "@/constants/cities";
+import { useAuth } from "@/components/AuthProvider";
 
 export default function NearbyPropertiesSection() {
+  const { user, loading: authLoading } = useAuth();
   const [city, setCity] = useState("");
   const [source, setSource] = useState("none"); // "saved" | "gps" | "ip" | "none"
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [nearbySuggestions, setNearbySuggestions] = useState([]);
+  const cityRef = useRef("");
 
-  // Auto-detect city on page load
   useEffect(() => {
+    cityRef.current = city;
+  }, [city]);
+
+  // Fetch properties from GET /api/properties?city=
+  const fetchPropertiesForCity = useCallback(async (cityName) => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/properties?city=${encodeURIComponent(cityName)}&limit=20`);
+      if (res.ok) {
+        const data = await res.json();
+        setProperties(data.properties || []);
+      } else {
+        setProperties([]);
+      }
+    } catch (e) {
+      console.error("Fetch properties error:", e);
+      setProperties([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Auto-detect city on page load once auth context resolves
+  useEffect(() => {
+    if (authLoading) return;
     let isMounted = true;
 
     async function initCity() {
       setLoading(true);
       try {
-        const detected = await detectCity();
+        const detected = await detectCity({ user: user ?? null });
         if (!isMounted) return;
 
         const currentCity = detected.city || "Moradabad";
@@ -57,7 +84,7 @@ export default function NearbyPropertiesSection() {
     // Listen to custom city change event if changed anywhere in app
     const handleCityChanged = (e) => {
       const newCity = e.detail?.city;
-      if (newCity && newCity !== city) {
+      if (newCity && newCity !== cityRef.current) {
         setCity(newCity);
         setSource("saved");
         setNearbySuggestions(getNearbyCitySuggestions(newCity));
@@ -70,7 +97,7 @@ export default function NearbyPropertiesSection() {
       isMounted = false;
       window.removeEventListener("yourdreamland-city-changed", handleCityChanged);
     };
-  }, []);
+  }, [authLoading, user, fetchPropertiesForCity]);
 
   // Force re-detect GPS live location (bypassing saved localStorage)
   const handleDetectLiveGPS = async () => {
@@ -80,7 +107,7 @@ export default function NearbyPropertiesSection() {
       if (typeof window !== "undefined") {
         localStorage.removeItem("userCity");
       }
-      const detected = await detectCity({ forceGps: true });
+      const detected = await detectCity({ forceGps: true, user: user ?? null });
       const currentCity = detected.city || "Moradabad";
       setCity(currentCity);
       setSource(detected.source);
@@ -88,25 +115,6 @@ export default function NearbyPropertiesSection() {
       await fetchPropertiesForCity(currentCity);
     } catch (err) {
       console.warn("GPS live detection failed:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Fetch properties from GET /api/properties?city=
-  const fetchPropertiesForCity = async (cityName) => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/properties?city=${encodeURIComponent(cityName)}&limit=20`);
-      if (res.ok) {
-        const data = await res.json();
-        setProperties(data.properties || []);
-      } else {
-        setProperties([]);
-      }
-    } catch (e) {
-      console.error("Fetch properties error:", e);
-      setProperties([]);
     } finally {
       setLoading(false);
     }

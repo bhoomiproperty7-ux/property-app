@@ -1,12 +1,30 @@
 import { Suspense } from "react";
+import { Fraunces, Work_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { AuthProvider } from "@/components/AuthProvider";
 import SmoothScroll from "@/components/SmoothScroll";
 import Navbar from "@/components/Navbar";
 import RegisterSW from "@/components/RegisterSW";
 import Footer from "@/components/Footer";
-import LoginPopupModal from "@/components/LoginPopupModal";
-import AccountVerifiedModal from "@/components/AccountVerifiedModal";
-import NiaChatbot from "@/components/NiaChatbot";
+import ClientOverlays from "@/components/ClientOverlays";
+
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-fraunces",
+  display: "swap",
+});
+
+const workSans = Work_Sans({
+  subsets: ["latin"],
+  variable: "--font-work-sans",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jbmono",
+  display: "swap",
+});
 
 export const metadata = {
   title: "Yourdreamland | Verified Properties Across India",
@@ -30,25 +48,20 @@ export default async function RootLayout({ children }) {
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className="h-full font-body"
-      style={{
-        "--font-fraunces": "Fraunces, Georgia, serif",
-        "--font-work-sans": "'Work Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-        "--font-jbmono": "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-      }}
+      className={`h-full font-body ${fraunces.variable} ${workSans.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-full flex flex-col bg-paper text-ink antialiased pb-16 md:pb-0">
         <RegisterSW />
-        <SmoothScroll>
-          <Suspense fallback={null}>
-            <Navbar />
-          </Suspense>
-          {children}
-          <Footer />
-          <LoginPopupModal />
-          <AccountVerifiedModal />
-          <NiaChatbot />
-        </SmoothScroll>
+        <AuthProvider>
+          <SmoothScroll>
+            <Suspense fallback={null}>
+              <Navbar />
+            </Suspense>
+            {children}
+            <Footer />
+            <ClientOverlays />
+          </SmoothScroll>
+        </AuthProvider>
       </body>
     </html>
   );

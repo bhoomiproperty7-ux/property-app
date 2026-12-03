@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/serverAuth";
 import { saveRecycleBinItem } from "@/lib/recycleBin";
+import { invalidateHomepageContentCache } from "@/lib/cacheInvalidation";
 import fs from "fs";
 import path from "path";
 import defaultTestimonials from "@/data/testimonials.json";
@@ -58,6 +59,7 @@ export async function POST(req) {
 
     items.unshift(newItem);
     saveTestimonials(items);
+    invalidateHomepageContentCache();
 
     return NextResponse.json({ ok: true, testimonial: newItem });
   } catch (err) {
@@ -96,6 +98,7 @@ export async function PATCH(req) {
     };
 
     saveTestimonials(items);
+    invalidateHomepageContentCache();
     return NextResponse.json({ ok: true, testimonial: items[index] });
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });
@@ -141,6 +144,7 @@ export async function DELETE(req) {
 
     const updated = items.filter((t) => String(t.id) !== String(id));
     saveTestimonials(updated);
+    invalidateHomepageContentCache();
 
     return NextResponse.json({ ok: true, message: "Testimonial moved to Recycle Bin." });
   } catch (err) {

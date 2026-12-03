@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/serverAuth";
 import { ROLES, text } from "@/lib/validation";
 import { notifyEmail, sendAccountVerifiedEmail, sendAccountRejectedEmail } from "@/lib/mailer";
 import { hashPassword } from "@/lib/auth";
+import { invalidateListingsCache } from "@/lib/cacheInvalidation";
 
 const safeUser = {
   id: true,
@@ -174,6 +175,9 @@ export async function PATCH(req) {
   }
 
   await prisma.adminAudit.create({ data: { adminId: auth.user.id, action: data.verificationStatus === "REJECTED" ? "USER_REJECTED" : "USER_UPDATED", targetType: "USER", targetId: target.id, metadata: { changedFields: Object.keys(data), previousRole: target.role, nextRole: user.role, verified: user.verified, verificationStatus: user.verificationStatus, rejectionReason: data.rejectionReason || null } } });
+  if (data.verified !== undefined) {
+    invalidateListingsCache();
+  }
 
   // Send email to user's Gmail on Account Verification or Rejection
   let emailSent = false;

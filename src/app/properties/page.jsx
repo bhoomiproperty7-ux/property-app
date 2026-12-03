@@ -15,15 +15,14 @@ const allTypes = [
   ).values(),
 ];
 
-export const dynamic = "force-dynamic";
-
 export default async function PropertiesPage({ searchParams }) {
   const sp = await searchParams;
+  const currentPage = Math.max(1, Number(sp.page) || 1);
   const { where, error } = listingFilters(sp);
-  // Fetch every approved property and all approved cities in parallel
-  const [user, { listings }, cities] = await Promise.all([
+  // Fetch approved property page and all approved cities in parallel
+  const [user, { listings, total = 0 }, cities] = await Promise.all([
     currentUser(),
-    error ? Promise.resolve({ listings: [] }) : getAllApprovedListings(where),
+    error ? Promise.resolve({ listings: [], total: 0 }) : getAllApprovedListings(where, { page: currentPage, limit: 24 }),
     getApprovedCities(),
   ]);
 
@@ -98,7 +97,7 @@ export default async function PropertiesPage({ searchParams }) {
             {sp.city ? ` in ${sp.city}` : sp.area ? ` in ${sp.area}` : " Across India"}
           </h1>
           <p className="mt-1 text-sm text-gray-500">
-            <span className="font-bold text-[#c41920]">{listings.length}</span> verified options found
+            <span className="font-bold text-[#c41920]">{total || listings.length}</span> verified options found
           </p>
           <form className="mt-5 flex gap-2">
             <label className="flex min-w-0 flex-1 items-center rounded-xl border border-gray-200 bg-white px-4 shadow-sm transition focus-within:border-[#c41920] focus-within:ring-2 focus-within:ring-rose-100">
@@ -251,11 +250,38 @@ export default async function PropertiesPage({ searchParams }) {
           </div>
 
           {sortedListings.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {sortedListings.map((l) => (
-                <PropertyCard key={l.id} listing={l} />
-              ))}
-            </div>
+            <>
+              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {sortedListings.map((l) => (
+                  <PropertyCard key={l.id} listing={l} />
+                ))}
+              </div>
+              {total > 24 && (
+                <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-5">
+                  <p className="text-xs font-medium text-gray-500">
+                    Page {currentPage} of {Math.ceil(total / 24)}
+                  </p>
+                  <div className="flex gap-2">
+                    {currentPage > 1 && (
+                      <Link
+                        href={{ pathname: "/properties", query: { ...sp, page: currentPage - 1 } }}
+                        className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-bold text-gray-700 hover:border-[#c41920] hover:text-[#c41920]"
+                      >
+                        ← Previous
+                      </Link>
+                    )}
+                    {currentPage < Math.ceil(total / 24) && (
+                      <Link
+                        href={{ pathname: "/properties", query: { ...sp, page: currentPage + 1 } }}
+                        className="rounded-xl bg-[#c41920] px-4 py-2 text-xs font-bold text-white hover:bg-[#8e1016]"
+                      >
+                        Next →
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
+            </>
           ) : relatedBedroomListings.length > 0 ? (
             <div className="space-y-6">
               <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 shadow-2xs">

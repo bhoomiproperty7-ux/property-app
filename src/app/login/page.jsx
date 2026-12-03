@@ -3,6 +3,7 @@
 import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Mail,
   Lock,
@@ -286,9 +287,12 @@ function LoginForm() {
     <main className="login-page-shell">
       {/* ── LEFT: Property hero visual (hidden on mobile) ── */}
       <div className="login-hero-panel" aria-hidden="true">
-        <img
+        <Image
           src="/login-hero.jpg"
           alt=""
+          fill
+          priority
+          sizes="50vw"
           className="login-hero-img"
           draggable={false}
         />

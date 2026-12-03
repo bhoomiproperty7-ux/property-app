@@ -9,10 +9,11 @@ import StatusBadge, { statusLabel } from "@/components/StatusBadge";
 import UserDocuments from "@/components/UserDocuments";
 import UserProfileDashboard from "@/components/UserProfileDashboard";
 import SuperAdminView from "@/components/SuperAdminView";
+import { useAuth } from "@/components/AuthProvider";
 
 export default function Dashboard() {
   const router = useRouter();
-  const [user, setUser] = useState(undefined);
+  const { user, loading: authLoading, refreshAuth, clearAuth } = useAuth();
   const [pending, setPending] = useState([]);
   const [myListings, setMyListings] = useState(undefined);
   const [links, setLinks] = useState([]);
@@ -48,14 +49,8 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    fetch("/api/auth/me")
-      .then((r) => r.json())
-      .then((d) => setUser(d.user));
-  }, []);
-
-  useEffect(() => {
-    if (user === null) router.replace("/login?next=/dashboard");
-  }, [router, user]);
+    if (!authLoading && user === null) router.replace("/login?next=/dashboard");
+  }, [router, user, authLoading]);
 
   useEffect(() => {
     if (!user) return;
@@ -126,6 +121,8 @@ export default function Dashboard() {
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
+    clearAuth();
+    window.dispatchEvent(new CustomEvent("yourdreamland-auth-changed", { detail: { loggedOut: true } }));
     router.push("/");
     router.refresh();
   }
@@ -182,7 +179,7 @@ export default function Dashboard() {
       body: JSON.stringify({ role }),
     });
     const data = await res.json();
-    if (res.ok) setUser(data.user);
+    if (res.ok) await refreshAuth({ force: true });
   }
 
   async function createRecommendationSection() {

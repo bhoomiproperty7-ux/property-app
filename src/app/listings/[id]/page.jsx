@@ -6,6 +6,7 @@ import PropertyActions from "@/components/PropertyActions";
 import { ADMIN_CONTACT } from "@/lib/adminContact";
 import PropertyGallery from "@/components/PropertyGallery";
 import PropertyCard from "@/components/PropertyCard";
+import { getCachedApprovedListingById, getCachedRelatedListings } from "@/lib/getListings";
 import EstimatedUnitRateSelector from "@/components/EstimatedUnitRateSelector";
 import PropertySpecifications from "@/components/PropertySpecifications";
 import YourdreamlandPropertySidebarCards from "@/components/YourdreamlandPropertySidebarCards";
@@ -97,36 +98,41 @@ const DETAIL_ICONS = {
 
 export default async function ListingDetail({ params }) {
   const { id } = await params;
-  let listing;
-  try {
-    listing = await prisma.listing.findUnique({
-      where: { id },
-      include: {
-        photos: true,
-        owner: {
-          select: {
-            name: true,
-            phone: true,
-            role: true,
-            brokerAgency: true,
-            verified: true,
+  let listing = await getCachedApprovedListingById(id).catch(() => null);
+  let viewer = null;
+
+  if (!listing) {
+    try {
+      listing = await prisma.listing.findUnique({
+        where: { id },
+        include: {
+          photos: true,
+          owner: {
+            select: {
+              name: true,
+              phone: true,
+              role: true,
+              brokerAgency: true,
+              verified: true,
+            },
           },
         },
-      },
-    });
-  } catch {
-    listing = null;
-  }
-  if (!listing) return notFound();
-
-  const viewer = await currentUser();
-  if (listing.status !== "APPROVED") {
-    const canView =
-      viewer &&
-      (viewer.id === listing.ownerId ||
-        viewer.role === "SUPER_ADMIN" ||
-        (isScopedAreaAdmin(viewer) && viewer.adminArea === listing.city));
-    if (!canView) return notFound();
+      });
+    } catch {
+      listing = null;
+    }
+    if (!listing) return notFound();
+    viewer = await currentUser();
+    if (listing.status !== "APPROVED") {
+      const canView =
+        viewer &&
+        (viewer.id === listing.ownerId ||
+          viewer.role === "SUPER_ADMIN" ||
+          (isScopedAreaAdmin(viewer) && viewer.adminArea === listing.city));
+      if (!canView) return notFound();
+    }
+  } else {
+    viewer = await currentUser();
   }
 
   const details = Object.entries(LABELS).filter(
@@ -140,46 +146,15 @@ export default async function ListingDetail({ params }) {
 
   const priceNum = Number(listing.price) || 0;
 
-  const recommendationBaseWhere = { status: "APPROVED", id: { not: listing.id } };
   let recommendedListings = [];
   // When the owner views their own property, hide all recommendations & related listings
   if (!isOwner) {
     try {
-      const includeRecommendationData = {
-        photos: true,
-        owner: { select: { verified: true } },
-      };
-      const [closestMatches, cityMatches, typeAndPurposeMatches, otherMatches] = await Promise.all([
-        prisma.listing.findMany({
-          where: { ...recommendationBaseWhere, city: listing.city, propertyType: listing.propertyType, purpose: listing.purpose },
-          include: includeRecommendationData,
-          orderBy: { createdAt: "desc" },
-          take: 4,
-        }),
-        prisma.listing.findMany({
-          where: { ...recommendationBaseWhere, city: listing.city },
-          include: includeRecommendationData,
-          orderBy: { createdAt: "desc" },
-          take: 4,
-        }),
-        prisma.listing.findMany({
-          where: { ...recommendationBaseWhere, propertyType: listing.propertyType, purpose: listing.purpose },
-          include: includeRecommendationData,
-          orderBy: { createdAt: "desc" },
-          take: 4,
-        }),
-        prisma.listing.findMany({
-          where: recommendationBaseWhere,
-          include: includeRecommendationData,
-          orderBy: { createdAt: "desc" },
-          take: 4,
-        }),
-      ]);
-      recommendedListings = Array.from(
-        new Map(
-          [...closestMatches, ...cityMatches, ...typeAndPurposeMatches, ...otherMatches].map((item) => [item.id, item]),
-        ).values(),
-      ).slice(0, 4);
+      recommendedListings = await getCachedRelatedListings(listing.id, {
+        city: listing.city,
+        propertyType: listing.propertyType,
+        purpose: listing.purpose,
+      });
     } catch {
       recommendedListings = [];
     }
