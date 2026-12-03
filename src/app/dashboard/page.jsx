@@ -238,7 +238,7 @@ export default function Dashboard() {
         <p className="mb-4">You need to log in to see your dashboard.</p>
         <Link
           href="/login"
-          className="bg-green-700 text-white px-6 py-3 rounded-full font-medium"
+          className="bg-[#c41920] hover:bg-[#8e1016] text-white px-6 py-3 rounded-full font-medium transition"
         >
           Log in
         </Link>
@@ -296,7 +296,7 @@ export default function Dashboard() {
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
                 href="/listings"
-                className="rounded-full bg-green-700 px-5 py-3 font-medium text-white"
+                className="rounded-full bg-[#c41920] hover:bg-[#8e1016] px-5 py-3 font-medium text-white transition"
               >
                 Browse properties
               </Link>

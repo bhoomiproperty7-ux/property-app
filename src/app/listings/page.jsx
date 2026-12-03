@@ -40,21 +40,21 @@ export default async function ListingsPage({ searchParams }) {
   }
   return (
     <main className="min-h-screen flex-1 bg-slate-50 pb-24 md:pb-16">
-      <section className="border-b border-gray-200 bg-white">
+      <section className="border-b border-[#fecdd3]/60 bg-gradient-to-b from-[#fff1f2]/50 to-white">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
           <p className="text-xs text-gray-500">
-            <Link href="/" className="hover:text-green-700">Home</Link> / Properties
+            <Link href="/" className="hover:text-[#c41920]">Home</Link> / Properties
           </p>
           <h1 className="mt-2 font-display text-3xl font-extrabold text-gray-950">
             Properties{sp.purpose ? ` for ${String(sp.purpose).toUpperCase() === "RENT" ? "Rent" : "Sale"}` : ""}
             {sp.area ? ` in ${sp.area}` : " in India"}
           </h1>
           <p className="mt-1 text-sm text-gray-500">
-            <span className="font-bold text-green-700">{listings.length}</span> verified options found
+            <span className="font-bold text-[#c41920]">{listings.length}</span> verified options found
           </p>
           <form className="mt-5 flex gap-2">
-            <label className="flex min-w-0 flex-1 items-center rounded-xl border border-gray-200 bg-white px-4 shadow-sm transition focus-within:border-green-600 focus-within:ring-2 focus-within:ring-green-100">
-              <MapPin className="mr-2 h-4 w-4 shrink-0 text-red-600" />
+            <label className="flex min-w-0 flex-1 items-center rounded-xl border border-gray-200 bg-white px-4 shadow-sm transition focus-within:border-[#c41920] focus-within:ring-2 focus-within:ring-rose-100">
+              <MapPin className="mr-2 h-4 w-4 shrink-0 text-[#c41920]" />
               <input
                 name="search"
                 defaultValue={sp.search || ""}
@@ -62,7 +62,7 @@ export default async function ListingsPage({ searchParams }) {
                 className="w-full py-3 text-sm font-medium text-gray-800 outline-none placeholder:text-gray-400"
               />
             </label>
-            <button className="rounded-xl bg-green-700 px-6 text-sm font-bold text-white shadow-sm transition hover:bg-green-800">
+            <button className="rounded-xl bg-[#c41920] px-6 text-sm font-bold text-white shadow-sm transition hover:bg-[#8e1016]">
               Search
             </button>
           </form>
@@ -76,7 +76,7 @@ export default async function ListingsPage({ searchParams }) {
             ].map((x) => (
               <button
                 key={x}
-                className="shrink-0 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 hover:border-green-600 hover:text-green-700"
+                className="shrink-0 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 hover:border-[#c41920] hover:text-[#c41920]"
               >
                 {x}
                 {x !== "Verified" && " ▾"}
@@ -88,10 +88,10 @@ export default async function ListingsPage({ searchParams }) {
       {/* Listings Layout */}
       <div className="mx-auto grid max-w-7xl items-start gap-7 px-4 py-6 sm:px-6 lg:grid-cols-[322px_minmax(0,1fr)]">
         {/* Left Side: Sticky Filter Panel */}
-        <aside className="hidden lg:block sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto overscroll-contain rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <aside className="hidden lg:block sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto overscroll-contain rounded-2xl border border-[#fecdd3]/70 bg-white p-5 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="mb-5 flex items-center justify-between">
-            <h2 className="font-semibold">Filters</h2>
-            <Link href="/listings" className="text-xs font-semibold text-red-600">
+            <h2 className="font-bold text-gray-900">Filters</h2>
+            <Link href="/listings" className="text-xs font-bold text-[#c41920] hover:text-[#8e1016]">
               Reset all
             </Link>
           </div>
@@ -154,7 +154,7 @@ export default async function ListingsPage({ searchParams }) {
             <Filter label="Furnishing"><select name="furnishing" defaultValue={sp.furnishing || ""}><option value="">Any furnishing</option><option value="UNFURNISHED">Unfurnished</option><option value="SEMI_FURNISHED">Semi furnished</option><option value="FULLY_FURNISHED">Fully furnished</option></select></Filter>
             <Filter label="Area"><div className="grid grid-cols-2 gap-2"><input name="minArea" type="number" min="0" defaultValue={sp.minArea || ""} placeholder="Min sq ft" /><input name="maxArea" type="number" min="0" defaultValue={sp.maxArea || ""} placeholder="Max sq ft" /></div></Filter>
             <Filter label="Posted by"><select name="postedBy" defaultValue={sp.postedBy || ""}><option value="">Anyone</option><option value="OWNER">Owner</option><option value="BROKER">Broker</option></select></Filter>
-            <button className="w-full rounded-xl bg-green-700 py-3 text-sm font-bold text-white">
+            <button className="w-full rounded-xl bg-[#c41920] py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#8e1016]">
               Apply filters
             </button>
           </form>
@@ -164,11 +164,11 @@ export default async function ListingsPage({ searchParams }) {
           {error && <p className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
           <div className="mb-5 flex items-center justify-between">
             <div className="flex gap-2">
-              <span className="rounded-full border border-green-200 bg-[#DCFCE7] px-3 py-1 text-xs font-bold text-[#15803D]">
+              <span className="rounded-full border border-[#fecdd3] bg-[#fff1f2] px-3 py-1 text-xs font-bold text-[#8e1016]">
                 All verified properties
               </span>
             </div>
-            <select className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 outline-none focus:border-green-700 focus:ring-2 focus:ring-green-100">
+            <select className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 outline-none focus:border-[#c41920] focus:ring-2 focus:ring-rose-100">
               <option>Newest first</option>
               <option>Price: Low to high</option>
               <option>Price: High to low</option>
@@ -212,7 +212,7 @@ export default async function ListingsPage({ searchParams }) {
             </div>
           ) : (
             <div className="rounded-3xl border border-dashed border-gray-200 bg-white py-20 text-center">
-              <div className="text-4xl text-green-700">⌕</div>
+              <div className="text-4xl text-[#c41920]">⌕</div>
               <h2 className="mt-4 font-display text-2xl font-bold text-gray-900">
                 No properties found for your selected filters.
               </h2>
@@ -221,7 +221,7 @@ export default async function ListingsPage({ searchParams }) {
               </p>
               <Link
                 href="/listings"
-                className="mt-5 inline-block rounded-xl bg-green-700 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-green-800"
+                className="mt-5 inline-block rounded-xl bg-[#c41920] px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#8e1016]"
               >
                 Clear filters
               </Link>
@@ -236,7 +236,7 @@ function Filter({ label, children }) {
   return (
     <label className="block">
       <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-gray-600">{label}</span>
-      <div className="[&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-gray-200 [&_input]:px-3 [&_input]:py-2.5 [&_input]:text-sm [&_input]:outline-none [&_input:focus]:border-green-700 [&_input:focus]:ring-2 [&_input:focus]:ring-green-100 [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-gray-200 [&_select]:bg-white [&_select]:px-3 [&_select]:py-2.5 [&_select]:text-sm [&_select]:outline-none [&_select:focus]:border-green-700 [&_select:focus]:ring-2 [&_select:focus]:ring-green-100">
+      <div className="[&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-gray-200 [&_input]:px-3 [&_input]:py-2.5 [&_input]:text-sm [&_input]:outline-none [&_input:focus]:border-[#c41920] [&_input:focus]:ring-2 [&_input:focus]:ring-rose-100 [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-gray-200 [&_select]:bg-white [&_select]:px-3 [&_select]:py-2.5 [&_select]:text-sm [&_select]:outline-none [&_select:focus]:border-[#c41920] [&_select:focus]:ring-2 [&_select:focus]:ring-rose-100">
         {children}
       </div>
     </label>

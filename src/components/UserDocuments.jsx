@@ -97,11 +97,11 @@ export default function UserDocuments() {
         <p className="mt-1 text-xs text-gray-500">PDF, JPG, JPEG, or PNG up to 5 MB. Documents are kept confidential and securely verified.</p>
       </div>
       {error && <p className="mt-3 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700 border border-red-200">{error}</p>}
-      {success && <p className="mt-3 rounded-xl bg-green-50 p-3 text-xs font-semibold text-green-800 border border-green-200">{success}</p>}
+      {success && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-800 border border-emerald-200">{success}</p>}
       <form onSubmit={upload} className="mt-5 grid gap-3 rounded-xl border border-gray-200 bg-slate-50 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
           Document type
-          <select value={documentType} onChange={(event) => setDocumentType(event.target.value)} disabled={uploading} className="mt-1.5 block w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-green-700 focus:ring-2 focus:ring-green-100">
+          <select value={documentType} onChange={(event) => setDocumentType(event.target.value)} disabled={uploading} className="mt-1.5 block w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#c41920] focus:ring-2 focus:ring-rose-100">
             <option value="AADHAAR">Aadhaar Card</option>
             <option value="PAN">PAN Card</option>
             <option value="ADDRESS_PROOF">Address Proof</option>
@@ -111,25 +111,25 @@ export default function UserDocuments() {
         </label>
         <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
           Choose document
-          <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={selectFile} disabled={uploading} className="mt-1.5 block w-full text-xs text-gray-600 file:mr-2 file:rounded-lg file:border-0 file:bg-green-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-green-800" />
+          <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={selectFile} disabled={uploading} className="mt-1.5 block w-full text-xs text-gray-600 file:mr-2 file:rounded-lg file:border-0 file:bg-rose-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#8e1016]" />
         </label>
-        <button type="submit" disabled={uploading || !selectedFile} className="rounded-xl bg-green-700 hover:bg-green-800 px-5 py-2 text-sm font-bold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="submit" disabled={uploading || !selectedFile} className="rounded-xl bg-[#c41920] hover:bg-[#8e1016] px-5 py-2 text-sm font-bold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50">
           {uploading ? "Uploading..." : "Upload Document"}
         </button>
       </form>
-      {selectedFile && <p className="mt-2 text-xs font-medium text-green-700">Selected: {selectedFile.name}</p>}
+      {selectedFile && <p className="mt-2 text-xs font-medium text-[#c41920]">Selected: {selectedFile.name}</p>}
       <div className="mt-5 space-y-3">
         {documents.map((document) => (
           <div key={document.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
             <div>
               <p className="font-bold text-gray-900">{labels[document.documentType] || document.documentType}</p>
-              <p className="text-xs text-gray-500">{document.originalName} · {new Date(document.uploadedAt).toLocaleDateString("en-IN")} · <span className="font-semibold text-green-800">{document.verificationStatus}</span></p>
+              <p className="text-xs text-gray-500">{document.originalName} · {new Date(document.uploadedAt).toLocaleDateString("en-IN")} · <span className={`font-semibold ${document.verificationStatus === "VERIFIED" ? "text-emerald-700" : document.verificationStatus === "REJECTED" ? "text-red-700" : "text-[#c41920]"}`}>{document.verificationStatus}</span></p>
               {document.rejectionReason && <p className="mt-1 text-xs text-red-700">Reason: {document.rejectionReason}</p>}
             </div>
             <button
               type="button"
               onClick={() => setPreviewDoc(document)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-green-200 bg-green-50 px-3.5 py-1.5 text-xs font-bold text-green-800 transition hover:bg-green-700 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#fecdd3] bg-[#fff1f2] px-3.5 py-1.5 text-xs font-bold text-[#8e1016] transition hover:bg-[#c41920] hover:text-white"
             >
               View / Open →
             </button>
@@ -153,7 +153,7 @@ export default function UserDocuments() {
             {/* Modal Header */}
             <div className="flex items-center justify-between px-5 py-3.5 sm:px-6 sm:py-4 border-b border-gray-200 bg-white">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-50 text-green-700">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-[#c41920]">
                   {isPdf(previewDoc) ? <FileText size={20} /> : <ImageIcon size={20} />}
                 </div>
                 <div className="min-w-0">

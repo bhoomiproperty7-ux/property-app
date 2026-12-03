@@ -60,37 +60,37 @@ export default function UserProfileDashboard() {
           >
             {menu ? <X size={17} /> : <Menu size={17} />} Account Menu
           </button>
-          <span className="rounded-full bg-green-50 border border-green-200 px-3 py-1 text-xs font-bold text-green-800">{accountType}</span>
+          <span className="rounded-full bg-rose-50 border border-rose-200 px-3 py-1 text-xs font-bold text-[#8e1016]">{accountType}</span>
         </div>
         <div className="flex flex-col gap-6 lg:flex-row">
           <DashboardSidebar menu={menu} profile={profile} accountType={accountType} section={section} selectSection={selectSection} logout={logout} />
           <section className="min-w-0 flex-1">
-            {notice && <p className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-800">{notice}</p>}
+            {notice && <p className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-[#8e1016]">{notice}</p>}
             {error && <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
 
             {section === "overview" && (
               <>
-                <div className="rounded-2xl border border-green-200 bg-white p-6 text-gray-900 shadow-sm sm:p-8">
-                  <p className="text-xs font-bold uppercase tracking-[.18em] text-green-700">Your Yourdreamland Account</p>
+                <div className="rounded-2xl border border-[#fecdd3] bg-gradient-to-br from-[#fff1f2]/70 via-white to-white p-6 text-gray-900 shadow-sm sm:p-8">
+                  <p className="text-xs font-bold uppercase tracking-[.18em] text-[#c41920]">Your Yourdreamland Account</p>
                   <h1 className="mt-2 font-display text-3xl font-extrabold text-gray-950 sm:text-4xl">Welcome back, {profile.name.split(" ")[0]}</h1>
                   <p className="mt-2 text-sm text-gray-500">Manage your Saved properties, documents, and listings from your personal dashboard.</p>
                 </div>
 
                 <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   {[
-                    [Heart, "Saved Properties", counts.saved, "text-red-600", () => selectSection("saved")],
-                    [Building2, "My Properties", counts.posted, "text-green-700", () => selectSection("posted")],
-                    [FileText, "Documents", counts.documents, "text-green-700", () => selectSection("documents")],
+                    [Heart, "Saved Properties", counts.saved, "text-[#c41920]", () => selectSection("saved")],
+                    [Building2, "My Properties", counts.posted, "text-[#8e1016]", () => selectSection("posted")],
+                    [FileText, "Documents", counts.documents, "text-[#8e1016]", () => selectSection("documents")],
                     profile.role === "BUYER"
-                      ? [Calculator, "EMI Calculator", "Calculate", "text-emerald-700", () => selectSection("emi_calculator")]
-                      : [UserRound, "Account Type", accountType, "text-green-700", () => selectSection("profile")],
+                      ? [Calculator, "EMI Calculator", "Calculate", "text-[#c41920]", () => selectSection("emi_calculator")]
+                      : [UserRound, "Account Type", accountType, "text-[#8e1016]", () => selectSection("profile")],
                   ].map(([Icon, label, value, iconColor, onClickHandler]) => (
                     <button
                       key={label}
                       onClick={onClickHandler}
-                      className="rounded-2xl border border-gray-200 bg-white p-5 text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:border-green-300 hover:shadow-md"
+                      className="rounded-2xl border border-gray-200 bg-white p-5 text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:border-rose-300 hover:shadow-md"
                     >
-                      <Icon className={iconColor || "text-green-700"} size={22} />
+                      <Icon className={iconColor || "text-[#c41920]"} size={22} />
                       <p className="mt-4 text-xs font-bold uppercase tracking-wider text-gray-500">{label}</p>
                       <p className="mt-1 font-display text-2xl font-extrabold text-gray-900">{value}</p>
                     </button>
@@ -103,7 +103,7 @@ export default function UserProfileDashboard() {
                     <p><span className="font-medium text-gray-400">Email:</span> {profile.email}</p>
                     <p><span className="font-medium text-gray-400">Mobile:</span> {profile.phone || "Not provided"}</p>
                     <p><span className="font-medium text-gray-400">Member Since:</span> {date(profile.createdAt)}</p>
-                    <p><span className="font-medium text-gray-400">Status:</span> <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${profile.verificationStatus === "ACTIVE" ? "bg-green-50 text-green-800" : profile.verificationStatus === "REJECTED" ? "bg-red-50 text-red-700 border border-red-200" : "bg-amber-50 text-amber-800"}`}>{profile.verificationStatus}</span></p>
+                    <p><span className="font-medium text-gray-400">Status:</span> <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${profile.verificationStatus === "ACTIVE" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : profile.verificationStatus === "REJECTED" ? "bg-red-50 text-red-700 border border-red-200" : "bg-amber-50 text-amber-800 border border-amber-200"}`}>{profile.verificationStatus}</span></p>
                   </div>
                   {profile.verificationStatus === "REJECTED" && (
                     <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">
@@ -118,7 +118,7 @@ export default function UserProfileDashboard() {
             {section === "profile" && (
               <>
                 <Header title="My Profile" action={!editing && (
-                  <button onClick={() => setEditing(true)} className="inline-flex items-center gap-2 rounded-xl bg-green-700 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-green-800">
+                  <button onClick={() => setEditing(true)} className="inline-flex items-center gap-2 rounded-xl bg-[#c41920] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#8e1016]">
                     <Pencil size={15} />Edit Profile
                   </button>
                 )} />
@@ -127,7 +127,7 @@ export default function UserProfileDashboard() {
                 ) : (
                   <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
                     <div className="flex items-center gap-4">
-                      <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[#DCFCE7] font-display text-2xl font-extrabold text-[#15803D]">
+                      <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[#fee2e2] font-display text-2xl font-extrabold text-[#c41920]">
                         {profile.name[0]}
                       </div>
                       <div>
@@ -144,7 +144,7 @@ export default function UserProfileDashboard() {
             {section === "preferences" && (
               <>
                 <Header title="Buyer / Renter Preferences" action={
-                  <button onClick={() => { setEditing(true); setSection("profile"); }} className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-800 shadow-sm hover:border-green-600 hover:text-green-700">
+                  <button onClick={() => { setEditing(true); setSection("profile"); }} className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-800 shadow-sm hover:border-[#c41920] hover:text-[#c41920]">
                     Edit Preferences
                   </button>
                 } />
@@ -170,7 +170,7 @@ export default function UserProfileDashboard() {
                     {saved.map((l) => (
                       <ListingCard key={l.id} listing={l} actions={
                         <>
-                          <Link href={`/listings/${l.id}`} className="flex-1 text-center rounded-xl bg-green-700 px-3 py-2 text-xs font-bold text-white transition hover:bg-green-800">
+                          <Link href={`/listings/${l.id}`} className="flex-1 text-center rounded-xl bg-[#c41920] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#8e1016]">
                             View Property
                           </Link>
                           <button onClick={() => removeSaved(l.id)} className="flex-1 text-center rounded-xl border border-red-200 px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-50">
@@ -197,7 +197,7 @@ export default function UserProfileDashboard() {
               <>
                 <Header title={`My Posted Properties (${posted.length})`} action={
                   isVerified ? (
-                    <Link href="/post-property" className="rounded-xl bg-green-700 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-green-800">
+                    <Link href="/post-property" className="rounded-xl bg-[#c41920] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#8e1016]">
                       Post Property
                     </Link>
                   ) : (
@@ -218,7 +218,7 @@ export default function UserProfileDashboard() {
                     {posted.map((l) => (
                       <ListingCard key={l.id} listing={l} actions={
                         <>
-                          <Link href={`/listings/${l.id}`} className="flex-1 text-center rounded-xl bg-green-700 px-2.5 py-2 text-xs font-bold text-white transition hover:bg-green-800">
+                          <Link href={`/listings/${l.id}`} className="flex-1 text-center rounded-xl bg-[#c41920] px-2.5 py-2 text-xs font-bold text-white transition hover:bg-[#8e1016]">
                             View Details
                           </Link>
                           <Link href={`/listings/${l.id}/edit`} className="flex-1 text-center rounded-xl border border-gray-200 px-2.5 py-2 text-xs font-bold text-gray-700 transition hover:bg-gray-50">
@@ -255,14 +255,14 @@ export default function UserProfileDashboard() {
                 <div className="grid gap-6 lg:grid-cols-12 items-start">
                   {/* Left Column: Buyer Financial Overview & Tips */}
                   <div className="space-y-5 lg:col-span-7">
-                    <div className="rounded-2xl bg-gradient-to-br from-emerald-800 via-green-800 to-green-700 p-6 text-white shadow-md">
+                    <div className="rounded-2xl bg-gradient-to-br from-[#200406] via-[#5e0b10] to-[#8e1016] p-6 text-white shadow-md">
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 backdrop-blur-xs">
-                          <Calculator size={22} className="text-emerald-200" />
+                          <Calculator size={22} className="text-[#fecdd3]" />
                         </div>
                         <div>
                           <h3 className="font-bold text-lg">Buyer Financial Planning</h3>
-                          <p className="text-xs text-emerald-100">
+                          <p className="text-xs text-rose-100">
                             Simulate your monthly EMI and interest for purchase budgets at current interest rates.
                           </p>
                         </div>
@@ -275,15 +275,15 @@ export default function UserProfileDashboard() {
                       </h4>
                       <ul className="space-y-2.5 text-xs text-gray-600">
                         <li className="flex items-start gap-2">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 mt-1.5 shrink-0" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#c41920] mt-1.5 shrink-0" />
                           <span><strong>Ideal Loan-to-Value (LTV):</strong> Most Indian banks finance 75% to 80% of the total property agreement value.</span>
                         </li>
                         <li className="flex items-start gap-2">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 mt-1.5 shrink-0" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#c41920] mt-1.5 shrink-0" />
                           <span><strong>Tenure Selection:</strong> A longer tenure (e.g. 20–25 years) reduces monthly EMI, while a shorter tenure significantly cuts down total interest paid.</span>
                         </li>
                         <li className="flex items-start gap-2">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 mt-1.5 shrink-0" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#c41920] mt-1.5 shrink-0" />
                           <span><strong>Pre-approval Advantage:</strong> Having a pre-approved loan letter helps negotiate better deals with property owners.</span>
                         </li>
                       </ul>
@@ -352,7 +352,7 @@ export default function UserProfileDashboard() {
                   setLockedNotice(false);
                   selectSection("documents");
                 }}
-                className="flex-1 rounded-xl bg-green-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-green-800"
+                className="flex-1 rounded-xl bg-[#c41920] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#8e1016]"
               >
                 Go to My Documents
               </button>
@@ -380,10 +380,10 @@ function DashboardSidebar({ menu, profile, accountType, section, selectSection, 
   });
 
   return (
-    <aside className={`${menu ? "block" : "hidden"} rounded-2xl bg-[#14532D] p-4 text-white shadow-xl shadow-green-950/15 lg:block lg:w-64 lg:shrink-0 lg:self-start`}>
+    <aside className={`${menu ? "block" : "hidden"} rounded-2xl border border-[#3d070b] bg-[#200406] p-4 text-white shadow-xl shadow-[#200406]/20 lg:block lg:w-64 lg:shrink-0 lg:self-start`}>
       <div className="border-b border-white/15 px-2 pb-4">
         <p className="font-display text-lg font-bold text-white">{profile.name}</p>
-        <p className="mt-0.5 text-xs font-semibold text-green-200">{accountType}</p>
+        <p className="mt-0.5 text-xs font-semibold text-[#fecdd3]">{accountType}</p>
       </div>
       <nav className="mt-4 space-y-1.5">
         {visibleNav.map(([key, label, Icon]) => (
@@ -391,17 +391,17 @@ function DashboardSidebar({ menu, profile, accountType, section, selectSection, 
             key={key}
             onClick={() => selectSection(key)}
             className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition duration-150 ${section === key
-              ? "bg-white text-[#14532D] shadow-sm"
-              : "text-green-100 hover:bg-white/10 hover:text-white"
+              ? "bg-white text-[#8e1016] shadow-sm"
+              : "text-rose-100/85 hover:bg-white/10 hover:text-white"
               }`}
           >
-            <Icon size={16} className={section === key ? "text-[#14532D]" : "text-green-300"} />
+            <Icon size={16} className={section === key ? "text-[#c41920]" : "text-[#fecdd3]"} />
             <span>{label}</span>
           </button>
         ))}
         <button
           onClick={logout}
-          className="mt-4 flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-red-200 transition duration-150 hover:bg-red-500/20 hover:text-white"
+          className="mt-4 flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-[#fecdd3] transition duration-150 hover:bg-[#c41920]/30 hover:text-white"
         >
           <LogOut size={16} />
           Logout
@@ -410,7 +410,7 @@ function DashboardSidebar({ menu, profile, accountType, section, selectSection, 
     </aside>
   );
 }
-function EmptyState({ children, href, action }) { return <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-6 py-12 text-center text-sm text-gray-500 shadow-sm"><p>{children}</p><Link href={href} className="mt-4 inline-block rounded-xl bg-green-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-green-800">{action}</Link></div>; }
+function EmptyState({ children, href, action }) { return <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-6 py-12 text-center text-sm text-gray-500 shadow-sm"><p>{children}</p><Link href={href} className="mt-4 inline-block rounded-xl bg-[#c41920] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#8e1016]">{action}</Link></div>; }
 function Details({ values }) { return <dl className="mt-6 grid gap-4 sm:grid-cols-2">{values.map(([label, value]) => <div key={label} className="rounded-xl border border-gray-100 bg-slate-50 p-4"><dt className="text-xs font-bold uppercase tracking-wider text-gray-400">{label}</dt><dd className="mt-1 text-sm font-semibold text-gray-900">{value || "Not specified"}</dd></div>)}</dl>; }
 function ProfileForm({ form, setForm, onSubmit, onCancel }) {
   const update = (e) => {
@@ -433,13 +433,13 @@ function ProfileForm({ form, setForm, onSubmit, onCancel }) {
               maxLength={name === "phone" ? 10 : undefined}
               inputMode={name === "phone" ? "numeric" : undefined}
               placeholder={name === "phone" ? "10-digit mobile number" : undefined}
-              className="mt-1.5 w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm font-medium text-gray-800 outline-none focus:border-green-700 focus:ring-2 focus:ring-green-100"
+              className="mt-1.5 w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm font-medium text-gray-800 outline-none focus:border-[#c41920] focus:ring-2 focus:ring-rose-100"
             />
           </label>
         ))}
         <label className="block text-xs font-bold uppercase tracking-wider text-gray-600">
           Looking to
-          <select name="searchPurpose" value={form.searchPurpose || ""} onChange={update} className="mt-1.5 w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-800 outline-none focus:border-green-700 focus:ring-2 focus:ring-green-100">
+          <select name="searchPurpose" value={form.searchPurpose || ""} onChange={update} className="mt-1.5 w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-800 outline-none focus:border-[#c41920] focus:ring-2 focus:ring-rose-100">
             <option value="">Not specified</option>
             <option value="SALE">Buy</option>
             <option value="RENT">Rent</option>
@@ -447,7 +447,7 @@ function ProfileForm({ form, setForm, onSubmit, onCancel }) {
         </label>
       </div>
       <div className="mt-6 flex gap-3">
-        <button type="submit" className="rounded-xl bg-green-700 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-green-800">
+        <button type="submit" className="rounded-xl bg-[#c41920] px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#8e1016]">
           Save Profile
         </button>
         <button type="button" onClick={onCancel} className="rounded-xl border border-gray-200 px-6 py-2.5 text-sm font-bold text-gray-700 transition hover:bg-gray-50">
