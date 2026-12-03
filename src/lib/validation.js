@@ -19,8 +19,10 @@ export function email(value) {
   return normalized && /^[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(normalized) ? normalized : null;
 }
 
-export function phone(value) {
-  return typeof value === "string" && /^[6-9]\d{9}$/.test(value) ? value : null;
+import { normalizeAnyPhone } from "@/lib/phoneCountries";
+
+export function phone(value, countryIso) {
+  return normalizeAnyPhone(value, countryIso);
 }
 
 export function number(value, { min = 0, max = Number.MAX_SAFE_INTEGER, integer = false } = {}) {

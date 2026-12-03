@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword, signToken, AUTH_COOKIE, AUTH_COOKIE_OPTIONS } from "@/lib/auth";
-import { email, phone } from "@/lib/validation";
+import { email } from "@/lib/validation";
+import { buildLoginPhoneCandidates } from "@/lib/phoneCountries";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,12 +10,21 @@ export const dynamic = "force-dynamic";
 function loginIdentifiers(body) {
   const candidates = [body.emailOrPhone, body.email, body.mobile, body.phone]
     .filter((value) => typeof value === "string")
-    .map((value) => value.trim());
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const countryIso =
+    typeof body.phoneCountry === "string" && body.phoneCountry.trim()
+      ? body.phoneCountry.trim().toUpperCase()
+      : undefined;
   const emails = [...new Set(candidates.map(email).filter(Boolean))];
-  const phones = [...new Set(candidates.map((value) => {
-    const digits = value.replace(/\D/g, "");
-    return phone(digits.startsWith("91") && digits.length === 12 ? digits.slice(2) : digits);
-  }).filter(Boolean))];
+  const phones = [
+    ...new Set(
+      candidates.flatMap((value) => {
+        if (value.includes("@")) return [];
+        return buildLoginPhoneCandidates(value, countryIso);
+      })
+    ),
+  ];
   return { emails, phones };
 }
 

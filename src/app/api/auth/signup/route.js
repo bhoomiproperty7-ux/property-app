@@ -12,6 +12,7 @@ import {
   personName,
   phone,
 } from "@/lib/validation";
+import { validateCountryPhone } from "@/lib/phoneCountries";
 
 import { sendEmailVerificationOtp } from "@/lib/emailVerification";
 import { sendAdminNewUserNotification } from "@/lib/mailer";
@@ -60,6 +61,9 @@ export async function POST(req) {
     const phoneValue =
       value("phone");
 
+    const phoneCountryValue =
+      value("phoneCountry").trim();
+
     const password =
       value("password");
 
@@ -83,8 +87,14 @@ export async function POST(req) {
     const safeEmail =
       email(emailValue);
 
-    const safePhone =
-      phone(phoneValue);
+    const countryPhoneResult = phoneCountryValue
+      ? validateCountryPhone(phoneValue, phoneCountryValue)
+      : null;
+    const safePhone = phoneCountryValue
+      ? countryPhoneResult?.valid
+        ? countryPhoneResult.normalized
+        : null
+      : phone(phoneValue);
 
     /* =======================================================
        VALIDATE USER
@@ -101,6 +111,7 @@ export async function POST(req) {
       return NextResponse.json(
         {
           error:
+            (phoneCountryValue && countryPhoneResult && !countryPhoneResult.valid && countryPhoneResult.error) ||
             "Use a valid name, email, phone, and a password of 12–128 characters",
         },
         { status: 400 }

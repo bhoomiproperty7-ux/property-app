@@ -3,19 +3,22 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, Loader2, Mail } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, Mail } from "lucide-react";
 
 function VerifyEmailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const initialFailed = searchParams.get("sent") === "0";
   const [email, setEmail] = useState(searchParams.get("email") || "");
   const [otp, setOtp] = useState("");
   const [notice, setNotice] = useState(
-    searchParams.get("sent") === "0"
-      ? "We could not send the first code. Please request a new one."
-      : "We sent a six-digit verification code to your email.",
+    initialFailed ? "" : "We sent a six-digit verification code to your email.",
   );
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    initialFailed
+      ? "We could not send the first verification code. Click \"Resend verification code\" below to try again."
+      : "",
+  );
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
 
@@ -38,6 +41,7 @@ function VerifyEmailContent() {
       );
       setTimeout(() => router.replace("/login"), 900);
     } catch (reason) {
+      setNotice("");
       setError(reason.message || "Verification failed.");
     } finally {
       setLoading(false);
@@ -47,6 +51,7 @@ function VerifyEmailContent() {
   async function resend() {
     setResending(true);
     setError("");
+    setNotice("");
     try {
       const response = await fetch("/api/auth/resend-email-otp", {
         method: "POST",
@@ -74,14 +79,42 @@ function VerifyEmailContent() {
         <p className="mt-2 text-sm leading-6 text-ink-soft">
           Enter the six-digit code sent to the email address you used to create your account. The code expires in 10 minutes.
         </p>
-        {notice && <p className="mt-5 flex gap-2 rounded-xl bg-green-50 p-3 text-sm text-green-800"><CheckCircle2 className="mt-0.5 shrink-0" size={16} />{notice}</p>}
-        {error && <p className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {notice && (
+          <p className="mt-5 flex gap-2 rounded-xl bg-green-50 p-3 text-sm text-green-800">
+            <CheckCircle2 className="mt-0.5 shrink-0" size={16} />
+            <span>{notice}</span>
+          </p>
+        )}
+        {error && (
+          <p className="mt-5 flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
+            <AlertCircle className="mt-0.5 shrink-0 text-red-600" size={16} />
+            <span>{error}</span>
+          </p>
+        )}
         <form className="mt-6 space-y-4" onSubmit={verify}>
-          <label className="login-label">Email address
-            <input className="login-input mt-2" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
+          <label className="login-label block">
+            Email address
+            <input
+              className="login-input mt-2 !px-4"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
+              required
+            />
           </label>
-          <label className="login-label">Verification code
-            <input className="login-input mt-2 text-center text-lg tracking-[0.45em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
+          <label className="login-label block">
+            Verification code
+            <input
+              className="login-input mt-2 !px-4 text-center text-lg tracking-[0.45em]"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="••••••"
+              value={otp}
+              onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
+              required
+            />
           </label>
           <button className="login-submit-btn w-full" disabled={loading}>
             {loading ? <Loader2 className="animate-spin" size={18} /> : "Verify email"}

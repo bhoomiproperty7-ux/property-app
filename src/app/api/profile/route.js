@@ -23,8 +23,8 @@ export async function PUT(request) {
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid profile data" }, { status: 400 });
   const name = personName(body.name);
-  const mobile = phone(String(body.phone || "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, ""));
-  if (!name || !mobile) return NextResponse.json({ error: "Enter a valid full name and 10-digit mobile number" }, { status: 400 });
+  const mobile = phone(String(body.phone || "").trim());
+  if (!name || !mobile) return NextResponse.json({ error: "Enter a valid full name and valid mobile number" }, { status: 400 });
   const optional = (key, max = 100) => body[key] === undefined ? undefined : text(body[key], { max });
   const values = ["preferredCity", "preferredLocation", "preferredPropertyType", "budgetRange", "preferredBhk"];
   const data = { name, phone: mobile };
