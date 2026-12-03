@@ -7,6 +7,7 @@ import { useAuth } from "@/components/AuthProvider";
 import {
   X,
   Mail,
+  Phone,
   Lock,
   Eye,
   EyeOff,
@@ -16,6 +17,8 @@ import {
   Sparkles,
   ShieldCheck,
 } from "lucide-react";
+import CountryPhoneInput from "@/components/CountryPhoneInput";
+import { DEFAULT_PHONE_COUNTRY, validateCountryPhone } from "@/lib/phoneCountries";
 
 export default function LoginPopupModal() {
   const { user, loading: authLoading } = useAuth();
@@ -23,7 +26,8 @@ export default function LoginPopupModal() {
   const router = useRouter();
 
   const [isOpen, setIsOpen] = useState(false);
-  const [form, setForm] = useState({ emailOrPhone: "", password: "" });
+  const [loginMode, setLoginMode] = useState("email");
+  const [form, setForm] = useState({ emailOrPhone: "", mobile: "", mobileCountry: DEFAULT_PHONE_COUNTRY, password: "" });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -84,9 +88,16 @@ export default function LoginPopupModal() {
 
   function validate() {
     const newErrors = {};
-    const val = form.emailOrPhone.trim();
-    if (!val) {
-      newErrors.emailOrPhone = "Enter your email or 10-digit mobile number";
+    if (loginMode === "mobile") {
+      const phoneCheck = validateCountryPhone(form.mobile, form.mobileCountry);
+      if (!phoneCheck.valid) {
+        newErrors.mobile = phoneCheck.error;
+      }
+    } else {
+      const val = form.emailOrPhone.trim();
+      if (!val) {
+        newErrors.emailOrPhone = "Enter your email address";
+      }
     }
     if (!form.password) {
       newErrors.password = "Enter your password";
@@ -113,7 +124,8 @@ export default function LoginPopupModal() {
         credentials: "include",
         cache: "no-store",
         body: JSON.stringify({
-          emailOrPhone: form.emailOrPhone.trim(),
+          emailOrPhone: loginMode === "mobile" ? form.mobile.trim() : form.emailOrPhone.trim(),
+          phoneCountry: loginMode === "mobile" ? form.mobileCountry : undefined,
           password: form.password,
         }),
       });
@@ -165,9 +177,9 @@ export default function LoginPopupModal() {
       />
 
       {/* Modal Box */}
-      <div className="relative w-full max-w-[440px] overflow-hidden rounded-3xl border border-white/20 bg-white shadow-2xl transition-all duration-300 animate-in zoom-in-95">
+      <div className="relative w-full max-w-[440px] rounded-3xl border border-white/20 bg-white shadow-2xl transition-all duration-300 animate-in zoom-in-95">
         {/* Decorative Top Ribbon */}
-        <div className="relative bg-gradient-to-r from-[#8e1016] via-[#c41920] to-[#8e1016] px-6 py-6 text-white text-center">
+        <div className="relative rounded-t-3xl bg-gradient-to-r from-[#8e1016] via-[#c41920] to-[#8e1016] px-6 py-6 text-white text-center">
           {/* Close button */}
           <button
             type="button"
@@ -208,33 +220,94 @@ export default function LoginPopupModal() {
                 </div>
               )}
 
-              {/* Email or Phone Input */}
+              {/* Email or Mobile Switcher + Input */}
               <div>
-                <label
-                  htmlFor="popup-emailOrPhone"
-                  className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5"
-                >
-                  Email or Mobile Number
-                </label>
-                <div className="relative flex items-center">
-                  <Mail className="absolute left-3.5 h-4 w-4 text-gray-400 pointer-events-none" />
-                  <input
-                    id="popup-emailOrPhone"
-                    type="text"
-                    required
-                    placeholder="name@example.com or 10-digit number"
-                    value={form.emailOrPhone}
-                    onChange={(e) => {
-                      setForm({ ...form, emailOrPhone: e.target.value });
-                      if (errors.emailOrPhone) setErrors({ ...errors, emailOrPhone: "" });
-                    }}
-                    className={`w-full rounded-xl border bg-gray-50/70 py-2.5 pl-10 pr-4 text-sm text-gray-900 outline-none transition focus:bg-white focus:border-[#c41920] focus:ring-2 focus:ring-[#c41920]/15 ${
-                      errors.emailOrPhone ? "border-red-400" : "border-gray-200"
-                    }`}
-                  />
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label
+                    htmlFor={loginMode === "mobile" ? "popup-mobile" : "popup-emailOrPhone"}
+                    className="block text-xs font-bold uppercase tracking-wider text-gray-500"
+                  >
+                    {loginMode === "mobile" ? "Mobile Number" : "Email Address"}
+                  </label>
+                  <div className="inline-flex rounded-lg border border-gray-200 bg-gray-100/80 p-0.5 text-[11px] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginMode("email");
+                        setErrors((prev) => ({ ...prev, mobile: "", form: "" }));
+                      }}
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 transition ${
+                        loginMode === "email"
+                          ? "bg-white text-[#c41920] shadow-xs"
+                          : "text-gray-500 hover:text-gray-800"
+                      }`}
+                    >
+                      <Mail className="h-3 w-3" />
+                      Email
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginMode("mobile");
+                        setErrors((prev) => ({ ...prev, emailOrPhone: "", form: "" }));
+                      }}
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 transition ${
+                        loginMode === "mobile"
+                          ? "bg-white text-[#c41920] shadow-xs"
+                          : "text-gray-500 hover:text-gray-800"
+                      }`}
+                    >
+                      <Phone className="h-3 w-3" />
+                      Mobile
+                    </button>
+                  </div>
                 </div>
-                {errors.emailOrPhone && (
-                  <p className="mt-1 text-xs text-red-600">{errors.emailOrPhone}</p>
+
+                {loginMode === "mobile" ? (
+                  <>
+                    <CountryPhoneInput
+                      id="popup-mobile"
+                      name="mobile"
+                      compact
+                      countryIso={form.mobileCountry}
+                      onCountryChange={(iso) => {
+                        setForm((prev) => ({ ...prev, mobileCountry: iso }));
+                        if (errors.mobile) setErrors((prev) => ({ ...prev, mobile: "" }));
+                      }}
+                      value={form.mobile}
+                      onChange={(digits) => {
+                        setForm((prev) => ({ ...prev, mobile: digits }));
+                        if (errors.mobile) setErrors((prev) => ({ ...prev, mobile: "" }));
+                      }}
+                      error={errors.mobile}
+                    />
+                    {errors.mobile && (
+                      <p className="mt-1 text-xs text-red-600">{errors.mobile}</p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="relative flex items-center">
+                      <Mail className="absolute left-3.5 h-4 w-4 text-gray-400 pointer-events-none" />
+                      <input
+                        id="popup-emailOrPhone"
+                        type="text"
+                        required
+                        placeholder="name@example.com or 10-digit number"
+                        value={form.emailOrPhone}
+                        onChange={(e) => {
+                          setForm({ ...form, emailOrPhone: e.target.value });
+                          if (errors.emailOrPhone) setErrors({ ...errors, emailOrPhone: "" });
+                        }}
+                        className={`w-full rounded-xl border bg-gray-50/70 py-2.5 pl-10 pr-4 text-sm text-gray-900 outline-none transition focus:bg-white focus:border-[#c41920] focus:ring-2 focus:ring-[#c41920]/15 ${
+                          errors.emailOrPhone ? "border-red-400" : "border-gray-200"
+                        }`}
+                      />
+                    </div>
+                    {errors.emailOrPhone && (
+                      <p className="mt-1 text-xs text-red-600">{errors.emailOrPhone}</p>
+                    )}
+                  </>
                 )}
               </div>
 

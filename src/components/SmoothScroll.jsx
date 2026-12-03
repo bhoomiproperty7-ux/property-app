@@ -105,7 +105,7 @@ export default function SmoothScroll({ children }) {
       {showBackToTop && (
         <button
           onClick={scrollToTop}
-          className="fixed bottom-6 right-6 z-50 p-3 rounded-full bg-[#c41920] text-white shadow-xl hover:bg-[#a5141a] hover:scale-110 active:scale-95 transition-all duration-300 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-[#c41920] focus:ring-offset-2"
+          className="fixed bottom-28 right-7 sm:bottom-32 sm:right-9 z-40 p-3 rounded-full bg-[#c41920] text-white shadow-xl hover:bg-[#a5141a] hover:scale-110 active:scale-95 transition-all duration-300 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-[#c41920] focus:ring-offset-2"
           aria-label="Back to top"
           title="Back to top"
         >

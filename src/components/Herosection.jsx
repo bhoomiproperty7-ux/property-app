@@ -257,7 +257,7 @@ export default function HeroSection() {
   };
 
   return (
-    <section className="relative w-full bg-slate-100/60">
+    <section className="relative z-30 w-full bg-slate-100/60">
       {/* =========================================================
           SLIM HERO BANNER (IMAGE FROM YOURDREAMLAND WEBSITE)
       ========================================================= */}

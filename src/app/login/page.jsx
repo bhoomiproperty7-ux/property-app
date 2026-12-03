@@ -15,6 +15,8 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import YourdreamlandMark from "@/components/YourdreamlandMark";
+import CountryPhoneInput from "@/components/CountryPhoneInput";
+import { DEFAULT_PHONE_COUNTRY, validateCountryPhone } from "@/lib/phoneCountries";
 
 /* ─────────────────────────────────────────────────────────
    FORGOT PASSWORD PANEL (shown in-place of the login form)
@@ -168,6 +170,7 @@ function LoginForm() {
     name: "",
     email: "",
     mobile: "",
+    mobileCountry: DEFAULT_PHONE_COUNTRY,
     password: "",
   });
 
@@ -183,14 +186,16 @@ function LoginForm() {
     const emailValue = form.email.trim();
     const mobileValue = form.mobile.replace(/\D/g, "");
     const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
-    const mobileRegex = /^[6-9]\d{9}$/;
 
     if (!emailValue && !mobileValue) {
       newErrors.email = "Enter your email or mobile number";
     } else if (emailValue && !emailRegex.test(emailValue) && !mobileValue) {
       newErrors.email = "Please enter a valid email address";
-    } else if (mobileValue && !mobileRegex.test(mobileValue) && !emailValue) {
-      newErrors.mobile = "Please enter a valid 10-digit Indian mobile number";
+    } else if (mobileValue && !emailValue) {
+      const phoneValidation = validateCountryPhone(mobileValue, form.mobileCountry);
+      if (!phoneValidation.valid) {
+        newErrors.mobile = phoneValidation.error;
+      }
     }
 
     // Password validation
@@ -251,6 +256,7 @@ function LoginForm() {
         cache: "no-store",
         body: JSON.stringify({
           emailOrPhone: form.email.trim() || form.mobile.trim(),
+          phoneCountry: !form.email.trim() && form.mobile.trim() ? form.mobileCountry : undefined,
           password: form.password,
         }),
       });
@@ -388,34 +394,26 @@ function LoginForm() {
                   <label htmlFor="login-mobile" className="login-label">
                     Or Mobile Number
                   </label>
-                  <div className="login-input-wrap">
-                    <span className="login-input-icon login-input-icon--text" aria-hidden="true">
-                      +91
-                    </span>
-                    <input
-                      id="login-mobile"
-                      type="tel"
-                      name="mobile"
-                      inputMode="numeric"
-                      autoComplete="tel"
-                      maxLength={10}
-                      pattern="[6-9][0-9]{9}"
-                      placeholder="10-digit mobile number"
-                      value={form.mobile}
-                      onChange={(e) => {
-                        const value = e.target.value.replace(/\D/g, "");
-                        if (value.length <= 10) {
-                          setForm((prev) => ({ ...prev, mobile: value }));
-                          if (errors.mobile) {
-                            setErrors((prev) => ({ ...prev, mobile: "" }));
-                          }
-                        }
-                      }}
-                      aria-invalid={!!errors.mobile}
-                      aria-describedby={errors.mobile ? "login-mobile-err" : undefined}
-                      className={`login-input ${errors.mobile ? "login-input--error" : ""}`}
-                    />
-                  </div>
+                  <CountryPhoneInput
+                    id="login-mobile"
+                    name="mobile"
+                    countryIso={form.mobileCountry}
+                    onCountryChange={(iso) => {
+                      setForm((prev) => ({ ...prev, mobileCountry: iso }));
+                      if (errors.mobile) {
+                        setErrors((prev) => ({ ...prev, mobile: "" }));
+                      }
+                    }}
+                    value={form.mobile}
+                    onChange={(digits) => {
+                      setForm((prev) => ({ ...prev, mobile: digits }));
+                      if (errors.mobile) {
+                        setErrors((prev) => ({ ...prev, mobile: "" }));
+                      }
+                    }}
+                    error={errors.mobile}
+                    describedBy={errors.mobile ? "login-mobile-err" : undefined}
+                  />
                   {errors.mobile && (
                     <p id="login-mobile-err" className="login-field-error" role="alert">
                       <AlertCircle size={14} /> {errors.mobile}

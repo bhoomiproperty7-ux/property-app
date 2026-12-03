@@ -1,13 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import {
   User,
   Mail,
-  Phone,
   Lock,
   Eye,
   EyeOff,
@@ -24,6 +23,8 @@ import {
 } from "lucide-react";
 import YourdreamlandMark from "@/components/YourdreamlandMark";
 import LocationAutocomplete from "@/components/LocationAutocomplete";
+import CountryPhoneInput from "@/components/CountryPhoneInput";
+import { DEFAULT_PHONE_COUNTRY, validateCountryPhone } from "@/lib/phoneCountries";
 
 /* ── Password strength helper (cosmetic only — does NOT change backend rules) ── */
 function getPasswordStrength(password) {
@@ -47,6 +48,7 @@ export default function SignupPage() {
     name: "",
     email: "",
     phone: "",
+    phoneCountry: DEFAULT_PHONE_COUNTRY,
     preferredLocation: "",
     preferredCity: "",
     password: "",
@@ -60,7 +62,27 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [step, setStep] = useState(1);
   const [documents, setDocuments] = useState({ aadhaarDocument: null, panDocument: null, addressProofDocument: null });
+  const [previewDoc, setPreviewDoc] = useState(null);
   const documentsReady = Object.values(documents).every((file) => file && ["application/pdf", "image/jpeg", "image/png"].includes(file.type) && file.size <= 5 * 1024 * 1024);
+
+  useEffect(() => {
+    if (!previewDoc?.url) return undefined;
+    const handleKey = (e) => {
+      if (e.key === "Escape") setPreviewDoc(null);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+      URL.revokeObjectURL(previewDoc.url);
+    };
+  }, [previewDoc]);
+
+  function openDocumentPreview(field, label) {
+    const file = documents[field];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setPreviewDoc({ field, label, file, url });
+  }
 
   // =========================
   // VALIDATION
@@ -88,14 +110,10 @@ export default function SignupPage() {
       newErrors.email = "Please enter a valid email address.";
     }
 
-    // Phone
-    const phoneRegex = /^[6-9]\d{9}$/;
-
-    if (!form.phone.trim()) {
-      newErrors.phone = "Please enter your mobile number.";
-    } else if (!phoneRegex.test(form.phone.trim())) {
-      newErrors.phone =
-        "Please enter a valid 10-digit Indian mobile number.";
+    // Phone (country-aware validation)
+    const phoneValidation = validateCountryPhone(form.phone, form.phoneCountry);
+    if (!phoneValidation.valid) {
+      newErrors.phone = phoneValidation.error;
     }
 
     // Preferred Property Location
@@ -420,38 +438,26 @@ export default function SignupPage() {
                   <label htmlFor="signup-phone" className="login-label">
                     Mobile Number
                   </label>
-                  <div className="login-input-wrap">
-                    <Phone className="login-input-icon" aria-hidden="true" />
-                    <input
-                      id="signup-phone"
-                      type="tel"
-                      name="phone"
-                      inputMode="numeric"
-                      autoComplete="tel-national"
-                      pattern="[6-9][0-9]{9}"
-                      maxLength={10}
-                      placeholder="10-digit mobile number"
-                      value={form.phone}
-                      onChange={(e) => {
-                        const value = e.target.value.replace(/\D/g, "");
-                        if (value.length <= 10) {
-                          setForm((prev) => ({
-                            ...prev,
-                            phone: value,
-                          }));
-                          if (errors.phone) {
-                            setErrors((prev) => ({
-                              ...prev,
-                              phone: "",
-                            }));
-                          }
-                        }
-                      }}
-                      aria-invalid={!!errors.phone}
-                      aria-describedby={errors.phone ? "signup-phone-err" : undefined}
-                      className={`login-input ${errors.phone ? "login-input--error" : ""}`}
-                    />
-                  </div>
+                  <CountryPhoneInput
+                    id="signup-phone"
+                    name="phone"
+                    countryIso={form.phoneCountry}
+                    onCountryChange={(iso) => {
+                      setForm((prev) => ({ ...prev, phoneCountry: iso }));
+                      if (errors.phone) {
+                        setErrors((prev) => ({ ...prev, phone: "" }));
+                      }
+                    }}
+                    value={form.phone}
+                    onChange={(digits) => {
+                      setForm((prev) => ({ ...prev, phone: digits }));
+                      if (errors.phone) {
+                        setErrors((prev) => ({ ...prev, phone: "" }));
+                      }
+                    }}
+                    error={errors.phone}
+                    describedBy={errors.phone ? "signup-phone-err" : undefined}
+                  />
                   {errors.phone && (
                     <p id="signup-phone-err" className="login-field-error" role="alert">
                       <AlertCircle size={14} /> {errors.phone}
@@ -675,19 +681,19 @@ export default function SignupPage() {
                               </span>
                             </div>
                             <div className="signup-doc-uploaded-actions">
-                              <a
-                                href={URL.createObjectURL(documents[field])}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="signup-doc-action-link"
-                              >
-                                Preview
-                              </a>
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setDocuments((current) => ({ ...current, [field]: null }))
-                                }
+                                onClick={() => openDocumentPreview(field, label)}
+                                className="signup-doc-action-link cursor-pointer border-0 p-0"
+                              >
+                                Preview
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (previewDoc?.field === field) setPreviewDoc(null);
+                                  setDocuments((current) => ({ ...current, [field]: null }));
+                                }}
                                 className="signup-doc-action-remove"
                                 aria-label={`Remove ${label}`}
                               >
@@ -751,6 +757,71 @@ export default function SignupPage() {
           </p>
         </div>
       </div>
+
+      {/* ── DOCUMENT PREVIEW MODAL POPUP ── */}
+      {previewDoc && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="doc-preview-title"
+        >
+          <div
+            onClick={() => setPreviewDoc(null)}
+            className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+          />
+          <div className="relative z-10 flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#fecdd3] bg-white shadow-2xl">
+            <div className="flex items-center justify-between gap-4 border-b border-[#fecdd3] bg-[#fff1f2]/70 px-5 py-3.5">
+              <div className="min-w-0">
+                <h3 id="doc-preview-title" className="truncate text-sm font-bold text-[#180e0f] sm:text-base">
+                  {previewDoc.label} Preview
+                </h3>
+                <p className="truncate text-xs text-slate-500">
+                  {previewDoc.file.name} · {(previewDoc.file.size / 1024).toFixed(0)} KB
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewDoc(null)}
+                aria-label="Close preview"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#8e1016] shadow-sm ring-1 ring-[#fecdd3] transition hover:bg-[#c41920] hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="flex max-h-[75vh] min-h-[280px] items-center justify-center overflow-auto bg-slate-100 p-4">
+              {previewDoc.file.type === "application/pdf" ? (
+                <iframe
+                  src={previewDoc.url}
+                  title={`${previewDoc.label} PDF Preview`}
+                  className="h-[68vh] w-full rounded-lg border border-slate-200 bg-white"
+                />
+              ) : (
+                <Image
+                  src={previewDoc.url}
+                  alt={`${previewDoc.label} Preview`}
+                  width={1200}
+                  height={900}
+                  unoptimized
+                  className="max-h-[68vh] w-auto max-w-full rounded-lg object-contain shadow-sm"
+                />
+              )}
+            </div>
+
+            <div className="flex items-center justify-end border-t border-slate-200 bg-white px-5 py-3">
+              <button
+                type="button"
+                onClick={() => setPreviewDoc(null)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#c41920] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#8e1016]"
+              >
+                <X size={14} />
+                Close Preview
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
