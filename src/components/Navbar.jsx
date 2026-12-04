@@ -305,7 +305,7 @@ export default function Navbar() {
 
           {/* ================= HEADER BAR ================= */}
           <div
-            className={`flex items-center justify-between gap-5 transition-all duration-300 ${isHeaderCompact ? "h-14 sm:h-16" : "h-20"
+            className={`flex items-center justify-between gap-8 transition-all duration-300 ${isHeaderCompact ? "h-14 sm:h-16" : "h-20"
               }`}
           >
 
