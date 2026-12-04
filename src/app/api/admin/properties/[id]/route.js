@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/serverAuth";
 import { sendPropertyStatusEmail } from "@/lib/mailer";
 import { invalidateListingsCache } from "@/lib/cacheInvalidation";
+import { invalidateAdminCaches } from "@/lib/adminCache";
 
 const statuses = ["DRAFT", "PENDING", "UNDER_REVIEW", "APPROVED", "ACTIVE", "REJECTED", "INACTIVE"];
 
@@ -35,6 +36,7 @@ export async function PATCH(req, { params }) {
       },
     });
     invalidateListingsCache({ listingId: id });
+    invalidateAdminCaches();
     return NextResponse.json({ listing: updated });
   }
 
@@ -68,6 +70,7 @@ export async function PATCH(req, { params }) {
 
   await prisma.adminAudit.create({ data: { adminId: auth.user.id, action: `ADMIN_PROPERTY_${body.status}`, targetType: "LISTING", targetId: id, metadata: { reason: body.reason || null } } });
   invalidateListingsCache({ listingId: id });
+  invalidateAdminCaches();
   return NextResponse.json({ listing });
 }
 

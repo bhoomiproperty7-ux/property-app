@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { prisma, withDbRetry } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/serverAuth";
 import { sendAccountDeletedEmail } from "@/lib/mailer";
+import { adminJson, invalidateAdminCaches } from "@/lib/adminCache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,46 +10,50 @@ export const dynamic = "force-dynamic";
 // GET: fetch all deleted users (admin archive) with enriched admin & re-registered user details
 export async function GET(req) {
   const auth = await requireAdmin();
-  if (!auth.user) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.user) return adminJson({ error: auth.error }, { status: auth.status });
 
   try {
-    const deletedUsers = await prisma.deletedUser.findMany({
-      orderBy: { deletedAt: "desc" },
-      take: 200,
-      select: {
-        id: true,
-        originalUserId: true,
-        name: true,
-        email: true,
-        phone: true,
-        role: true,
-        verificationStatus: true,
-        deletedAt: true,
-        deletedBy: true,
-        note: true,
-        reRegisteredAt: true,
-        reRegisteredUserId: true,
-      },
-    });
+    const deletedUsers = await withDbRetry(() =>
+      prisma.deletedUser.findMany({
+        orderBy: { deletedAt: "desc" },
+        take: 200,
+        select: {
+          id: true,
+          originalUserId: true,
+          name: true,
+          email: true,
+          phone: true,
+          role: true,
+          verificationStatus: true,
+          deletedAt: true,
+          deletedBy: true,
+          note: true,
+          reRegisteredAt: true,
+          reRegisteredUserId: true,
+        },
+      })
+    );
 
     // Enrich with admin info
     const adminIds = [...new Set(deletedUsers.map((u) => u.deletedBy).filter(Boolean))];
     const reRegIds = [...new Set(deletedUsers.map((u) => u.reRegisteredUserId).filter(Boolean))];
 
-    const [admins, reRegisteredUsers] = await Promise.all([
-      adminIds.length > 0
-        ? prisma.user.findMany({
-            where: { id: { in: adminIds } },
-            select: { id: true, name: true, email: true },
-          })
-        : [],
-      reRegIds.length > 0
-        ? prisma.user.findMany({
-            where: { id: { in: reRegIds } },
-            select: { id: true, name: true, email: true, verificationStatus: true, createdAt: true },
-          })
-        : [],
-    ]);
+    const [admins, reRegisteredUsers] = await withDbRetry(() =>
+      Promise.all([
+        adminIds.length > 0
+          ? prisma.user.findMany({
+              where: { id: { in: adminIds } },
+              select: { id: true, name: true, email: true },
+            })
+          : [],
+        reRegIds.length > 0
+          ? prisma.user.findMany({
+              where: { id: { in: reRegIds } },
+              select: { id: true, name: true, email: true, verificationStatus: true, createdAt: true },
+            })
+          : [],
+      ])
+    );
 
     const adminMap = Object.fromEntries(admins.map((a) => [a.id, a]));
     const reRegMap = Object.fromEntries(reRegisteredUsers.map((u) => [u.id, u]));
@@ -59,7 +64,7 @@ export async function GET(req) {
       currentAccount: u.reRegisteredUserId ? (reRegMap[u.reRegisteredUserId] || null) : null,
     }));
 
-    return NextResponse.json({ deletedUsers: enriched, total: enriched.length });
+    return adminJson({ deletedUsers: enriched, total: enriched.length });
   } catch (err) {
     console.error("GET DELETED USERS ERROR:", err);
     return NextResponse.json({ error: "Failed to fetch deleted accounts" }, { status: 500 });
@@ -69,7 +74,7 @@ export async function GET(req) {
 // DELETE: soft-delete a user — saves their data to DeletedUser, then deletes the real account
 export async function DELETE(req) {
   const auth = await requireAdmin();
-  if (!auth.user) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.user) return adminJson({ error: auth.error }, { status: auth.status });
   if (auth.user.role !== "SUPER_ADMIN" && auth.user.role !== "AREA_ADMIN") {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
@@ -189,6 +194,7 @@ export async function DELETE(req) {
       // Finally delete the user account
       await tx.user.delete({ where: { id: userId } });
     });
+    invalidateAdminCaches();
 
     // Notify user on their Gmail/email that account was removed
     if (target.email) {

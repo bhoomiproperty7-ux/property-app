@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/serverAuth";
 import { sendDocumentVerifiedEmail, sendDocumentRejectedEmail } from "@/lib/mailer";
+import { invalidateAdminCaches } from "@/lib/adminCache";
 
 const documents = {
   aadhaar: { status: "aadhaarStatus", verifiedAt: "aadhaarVerifiedAt", verifiedBy: "aadhaarVerifiedBy", rejectionReason: "aadhaarRejectionReason", rejectedAt: "aadhaarRejectedAt", url: "aadhaarDocumentUrl" },
@@ -57,6 +58,7 @@ export async function PATCH(req, { params }) {
     }
 
     await prisma.adminAudit.create({ data: { adminId: auth.user.id, action: `ADMIN_DOCUMENT_${body.status}`, targetType: "USER_DOCUMENT", targetId: id, metadata: { reason: rejectionReason } } });
+    invalidateAdminCaches();
     return NextResponse.json({ document: updated });
   }
   const document = documents[body?.document];
@@ -97,6 +99,7 @@ export async function PATCH(req, { params }) {
   }
 
   await prisma.adminAudit.create({ data: { adminId: auth.user.id, action: `ADMIN_DOCUMENT_${body.status}`, targetType: "USER", targetId: id, metadata: { document: body.document, reason: body.reason || null } } });
+  invalidateAdminCaches();
   return NextResponse.json({ user: updated });
 }
 

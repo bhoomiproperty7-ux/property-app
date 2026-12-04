@@ -1,12 +1,12 @@
-import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { prisma, withDbRetry } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/serverAuth";
+import { adminJson } from "@/lib/adminCache";
 
 export const runtime = "nodejs";
 
 export async function GET(req) {
   const auth = await requireAdmin();
-  if (!auth.user) return NextResponse.json({ error: auth.error }, { status: auth.status ?? 401 });
+  if (!auth.user) return adminJson({ error: auth.error }, { status: auth.status ?? 401 });
 
   const { searchParams } = new URL(req.url);
   const page = Math.max(1, Number(searchParams.get("page") || 1));
@@ -23,20 +23,22 @@ export async function GET(req) {
     ]
   } : {};
 
-  const [inquiries, total] = await Promise.all([
-    prisma.inquiry.findMany({
-      where,
-      include: {
-        listing: { select: { id: true, title: true, area: true, city: true } },
-        sender: { select: { id: true, name: true, email: true, phone: true } },
-        recipient: { select: { id: true, name: true, email: true } },
-      },
-      orderBy: { createdAt: "desc" },
-      skip,
-      take: limit,
-    }),
-    prisma.inquiry.count({ where }),
-  ]);
+  const [inquiries, total] = await withDbRetry(() =>
+    Promise.all([
+      prisma.inquiry.findMany({
+        where,
+        include: {
+          listing: { select: { id: true, title: true, area: true, city: true } },
+          sender: { select: { id: true, name: true, email: true, phone: true } },
+          recipient: { select: { id: true, name: true, email: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: limit,
+      }),
+      prisma.inquiry.count({ where }),
+    ])
+  );
 
-  return NextResponse.json({ inquiries, total, page, totalPages: Math.ceil(total / limit) });
+  return adminJson({ inquiries, total, page, totalPages: Math.ceil(total / limit) });
 }

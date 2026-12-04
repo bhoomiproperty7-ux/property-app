@@ -1,45 +1,108 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/serverAuth";
-import { prisma } from "@/lib/prisma";
-import { getRecycleBinItems, removeRecycleBinItem, saveRecycleBinItem } from "@/lib/recycleBin";
+import { prisma, withDbRetry } from "@/lib/prisma";
+import { getRecycleBinItems, removeRecycleBinItem } from "@/lib/recycleBin";
 import { invalidateHomepageContentCache, invalidateListingsCache } from "@/lib/cacheInvalidation";
+import { adminJson, invalidateAdminCaches } from "@/lib/adminCache";
 import fs from "fs";
 import path from "path";
 
 export const dynamic = "force-dynamic";
 
+function toLightweightItem(item) {
+  return {
+    id: item.id,
+    type: item.type,
+    originalId: item.originalId,
+    title: item.title,
+    subtitle: item.subtitle,
+    deletedAt: item.deletedAt,
+    deletedBy: item.deletedBy,
+    note: item.note || "",
+    searchCity: item.metaData?.city || "",
+  };
+}
+
 export async function GET(req) {
   try {
     const auth = await requireAdmin();
     if (!auth.user) {
-      return NextResponse.json({ error: auth.error }, { status: auth.status });
+      return adminJson({ error: auth.error }, { status: auth.status });
     }
 
-    // STRICT PERMISSION: Only SUPER_ADMIN can view master Recycle Bin
     if (auth.user.role !== "SUPER_ADMIN") {
-      return NextResponse.json({ error: "Access denied. Only Super Admin can view Recycle Bin." }, { status: 403 });
+      return adminJson(
+        { error: "Access denied. Only Super Admin can view Recycle Bin." },
+        { status: 403 },
+      );
     }
 
-    // 1. Get json-stored recycle items (Properties, Houses, Builders, Festival Offers)
-    const jsonItems = getRecycleBinItems();
+    const { searchParams } = new URL(req.url);
+    const targetId = searchParams.get("id");
+    const includeMeta = searchParams.get("includeMeta") === "1";
 
-    // 2. Also fetch soft-deleted users from database if available
+    // On-demand single item full metadata inspection
+    if (targetId && includeMeta) {
+      if (targetId.startsWith("usr_")) {
+        const realId = targetId.replace("usr_", "");
+        const u = await withDbRetry(() =>
+          prisma.deletedUser.findUnique({ where: { id: realId } }),
+        );
+        if (!u) return NextResponse.json({ error: "Item not found" }, { status: 404 });
+        return NextResponse.json({
+          metaData: {
+            name: u.name,
+            email: u.email,
+            phone: u.phone,
+            role: u.role,
+            verificationStatus: u.verificationStatus,
+            reRegisteredAt: u.reRegisteredAt,
+          },
+        });
+      }
+      const jsonItems = getRecycleBinItems();
+      const found = jsonItems.find((i) => i.id === targetId);
+      if (!found) return NextResponse.json({ error: "Item not found" }, { status: 404 });
+      return NextResponse.json({ metaData: found.metaData || {} });
+    }
+
+    // 1. JSON-stored recycle items (lightweight summary for list rendering)
+    const jsonItems = getRecycleBinItems().map(toLightweightItem);
+
+    // 2. Fetch soft-deleted users from DB (excluding passwordHash / plainPassword on list view)
     let deletedUserItems = [];
     try {
       if (prisma.deletedUser) {
-        const dUsers = await prisma.deletedUser.findMany({
-          orderBy: { deletedAt: "desc" },
-          take: 100,
-        });
+        const dUsers = await withDbRetry(() =>
+          prisma.deletedUser.findMany({
+            orderBy: { deletedAt: "desc" },
+            take: 100,
+            select: {
+              id: true,
+              originalUserId: true,
+              name: true,
+              email: true,
+              phone: true,
+              role: true,
+              verificationStatus: true,
+              deletedAt: true,
+              deletedBy: true,
+              note: true,
+              reRegisteredAt: true,
+            },
+          }),
+        );
 
-        // Enrich admin who deleted
         const adminIds = [...new Set(dUsers.map((u) => u.deletedBy).filter(Boolean))];
-        const admins = adminIds.length > 0
-          ? await prisma.user.findMany({
-              where: { id: { in: adminIds } },
-              select: { id: true, name: true, email: true, role: true },
-            })
-          : [];
+        const admins =
+          adminIds.length > 0
+            ? await withDbRetry(() =>
+                prisma.user.findMany({
+                  where: { id: { in: adminIds } },
+                  select: { id: true, name: true, email: true, role: true },
+                }),
+              )
+            : [];
         const adminMap = Object.fromEntries(admins.map((a) => [a.id, a]));
 
         deletedUserItems = dUsers.map((u) => ({
@@ -51,26 +114,18 @@ export async function GET(req) {
           deletedAt: u.deletedAt,
           deletedBy: adminMap[u.deletedBy] || { name: "Admin", email: "admin", role: "ADMIN" },
           note: u.note || "",
-          metaData: {
-            name: u.name,
-            email: u.email,
-            phone: u.phone,
-            role: u.role,
-            verificationStatus: u.verificationStatus,
-            reRegisteredAt: u.reRegisteredAt,
-          },
+          searchCity: "",
         }));
       }
     } catch (e) {
       console.warn("DeletedUser fetch error in recycle bin:", e.message);
     }
 
-    // Combine and sort by deletedAt descending
     const allItems = [...jsonItems, ...deletedUserItems].sort(
-      (a, b) => new Date(b.deletedAt) - new Date(a.deletedAt)
+      (a, b) => new Date(b.deletedAt) - new Date(a.deletedAt),
     );
 
-    return NextResponse.json({
+    return adminJson({
       items: allItems,
       total: allItems.length,
       counts: {
@@ -90,7 +145,6 @@ export async function GET(req) {
   }
 }
 
-// POST: Restore an item from recycle bin
 export async function POST(req) {
   try {
     const auth = await requireAdmin();
@@ -115,7 +169,8 @@ export async function POST(req) {
         fs.writeFileSync(filePath, JSON.stringify(builders, null, 2), "utf8");
         removeRecycleBinItem(id);
         invalidateHomepageContentCache();
-        return NextResponse.json({ ok: true, message: "Builder restored successfully" });
+        invalidateAdminCaches();
+        return NextResponse.json({ ok: true, id, message: "Builder restored successfully" });
       }
     }
 
@@ -129,7 +184,8 @@ export async function POST(req) {
         fs.writeFileSync(filePath, JSON.stringify(list, null, 2), "utf8");
         removeRecycleBinItem(id);
         invalidateHomepageContentCache();
-        return NextResponse.json({ ok: true, message: "Testimonial restored successfully" });
+        invalidateAdminCaches();
+        return NextResponse.json({ ok: true, id, message: "Testimonial restored successfully" });
       }
     }
 
@@ -143,7 +199,8 @@ export async function POST(req) {
         fs.writeFileSync(filePath, JSON.stringify(list, null, 2), "utf8");
         removeRecycleBinItem(id);
         invalidateHomepageContentCache();
-        return NextResponse.json({ ok: true, message: "BHK Lifestyle option restored successfully" });
+        invalidateAdminCaches();
+        return NextResponse.json({ ok: true, id, message: "BHK Lifestyle option restored successfully" });
       }
     }
 
@@ -155,7 +212,8 @@ export async function POST(req) {
         fs.writeFileSync(filePath, JSON.stringify({ ...target.metaData, isActive: true }, null, 2), "utf8");
         removeRecycleBinItem(id);
         invalidateHomepageContentCache();
-        return NextResponse.json({ ok: true, message: "Festival offer restored successfully" });
+        invalidateAdminCaches();
+        return NextResponse.json({ ok: true, id, message: "Festival offer restored successfully" });
       }
     }
 
@@ -163,7 +221,6 @@ export async function POST(req) {
       const items = getRecycleBinItems();
       const target = items.find((i) => i.id === id);
       if (target && target.metaData) {
-        // Attempt restoring property back to database
         const p = target.metaData;
         try {
           await prisma.listing.create({
@@ -190,20 +247,20 @@ export async function POST(req) {
         }
         removeRecycleBinItem(id);
         invalidateListingsCache();
-        return NextResponse.json({ ok: true, message: "Property restored successfully" });
+        invalidateAdminCaches();
+        return NextResponse.json({ ok: true, id, message: "Property restored successfully" });
       }
     }
 
-    // Default item removal on restore
     removeRecycleBinItem(id);
-    return NextResponse.json({ ok: true, message: "Restored successfully" });
+    invalidateAdminCaches();
+    return NextResponse.json({ ok: true, id, message: "Restored successfully" });
   } catch (error) {
     console.error("POST /api/admin/recycle-bin restore error:", error);
     return NextResponse.json({ error: error.message || "Failed to restore item" }, { status: 500 });
   }
 }
 
-// DELETE: Permanently delete an item from the recycle bin
 export async function DELETE(req) {
   try {
     const auth = await requireAdmin();
@@ -222,16 +279,19 @@ export async function DELETE(req) {
     if (type === "USER" && id.startsWith("usr_")) {
       const realDeletedUserId = id.replace("usr_", "");
       if (prisma.deletedUser) {
-        await prisma.deletedUser.delete({
-          where: { id: realDeletedUserId },
-        }).catch(() => {});
+        await prisma.deletedUser
+          .delete({
+            where: { id: realDeletedUserId },
+          })
+          .catch(() => {});
       }
-      return NextResponse.json({ ok: true, message: "User permanently deleted from archive" });
+      invalidateAdminCaches();
+      return NextResponse.json({ ok: true, id, message: "User permanently deleted from archive" });
     }
 
-    // Delete from json recycle bin
     const ok = removeRecycleBinItem(id);
-    return NextResponse.json({ ok, message: "Item permanently deleted from recycle bin" });
+    invalidateAdminCaches();
+    return NextResponse.json({ ok, id, message: "Item permanently deleted from recycle bin" });
   } catch (error) {
     console.error("DELETE /api/admin/recycle-bin error:", error);
     return NextResponse.json({ error: error.message || "Failed to permanently delete item" }, { status: 500 });

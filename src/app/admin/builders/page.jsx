@@ -108,7 +108,13 @@ export default function AdminBuildersPage() {
       setSuccess(isEdit ? "Builder updated successfully!" : "Builder added successfully!");
       setTimeout(() => setSuccess(""), 3000);
       setModalOpen(false);
-      fetchBuilders();
+      if (data?.builder) {
+        setBuilders((prev) =>
+          isEdit ? prev.map((item) => (item.id === editingBuilder.id ? data.builder : item)) : [data.builder, ...prev]
+        );
+      } else {
+        fetchBuilders();
+      }
     } catch (err) {
       alert(err.message || "Action failed");
     } finally {
@@ -129,7 +135,7 @@ export default function AdminBuildersPage() {
 
       setSuccess(`"${b.name}" moved to Recycle Bin.`);
       setTimeout(() => setSuccess(""), 3000);
-      fetchBuilders();
+      setBuilders((prev) => prev.filter((item) => item.id !== b.id));
     } catch (err) {
       alert(err.message || "Delete failed");
     }

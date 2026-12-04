@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useAdmin } from "@/components/AdminContext";
 import {
   Check,
   X,
@@ -36,14 +37,30 @@ const isPdf = (doc) => {
 };
 
 export default function ManageUsers() {
-  const [users, setUsers] = useState(undefined);
+  const { refreshCounts, invalidateDashboardCache, getRouteCache, invalidateRouteCache, fetchWithDedup } = useAdmin();
+  const initialCache = getRouteCache("users:asc:all:1:")?.data;
+  const [users, setUsers] = useState(initialCache?.users);
+  const [counts, setCounts] = useState(initialCache?.counts || { all: 0, verified: 0, pending: 0, rejected: 0 });
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(initialCache?.totalPages || 1);
+  const [total, setTotal] = useState(initialCache?.total || 0);
+  const [fetching, setFetching] = useState(false);
   const [error, setError] = useState("");
   const [selectedUser, setSelectedUser] = useState(null);
   const [previewDoc, setPreviewDoc] = useState(null);
   const [loadingDocId, setLoadingDocId] = useState(null);
   const [statusTab, setStatusTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sortOrder, setSortOrder] = useState("asc");
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const setPasswordPrompt = async (u) => {
     const newPwd = window.prompt(`Set new password for ${u.name || u.email} (min 6 characters):`);
@@ -56,27 +73,66 @@ export default function ManageUsers() {
   };
 
   useEffect(() => {
-    fetch(`/api/admin/users?order=${sortOrder}`)
-      .then(async (r) => {
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok) {
-          setError(data?.error || "Not authorized");
-          setUsers([]);
-          return;
-        }
+    let active = true;
+    const cacheKey = `users:${sortOrder}:${statusTab}:${page}:${debouncedSearch}`;
+    const cached = getRouteCache(cacheKey);
+    const params = new URLSearchParams({
+      order: sortOrder,
+      status: statusTab,
+      page: String(page),
+      limit: "25",
+    });
+    if (debouncedSearch) params.set("q", debouncedSearch);
+
+    const timer = setTimeout(() => {
+      if (!active) return;
+      if (cached?.data) {
+        setUsers(cached.data.users || []);
+        if (cached.data.counts) setCounts(cached.data.counts);
+        setTotal(cached.data.total ?? (cached.data.users?.length || 0));
+        setTotalPages(cached.data.totalPages || 1);
         setError("");
-        setUsers(data?.users || []);
-        setSelectedUser((current) => {
-          if (!current) return null;
-          return (data?.users || []).find((u) => u.id === current.id) || current;
-        });
+      }
+      if (cached?.isFresh) {
+        setFetching(false);
+        return;
+      }
+
+      setFetching(true);
+      fetchWithDedup(cacheKey, async () => {
+        const r = await fetch(`/api/admin/users?${params.toString()}`);
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data?.error || "Not authorized");
+        return data;
       })
-      .catch((err) => {
-        console.error("Failed to load users:", err);
-        setError(err.message || "Failed to load users");
-        setUsers([]);
-      });
-  }, [sortOrder]);
+        .then((data) => {
+          if (!active || !data) return;
+          setError("");
+          setUsers(data?.users || []);
+          if (data?.counts) setCounts(data.counts);
+          setTotal(data?.total ?? (data?.users?.length || 0));
+          setTotalPages(data?.totalPages || 1);
+          setSelectedUser((current) => {
+            if (!current) return null;
+            return (data?.users || []).find((u) => u.id === current.id) || current;
+          });
+        })
+        .catch((err) => {
+          if (!active) return;
+          console.error("Failed to load users:", err);
+          setError(err.message || "Failed to load users");
+          if (!cached?.data) setUsers([]);
+        })
+        .finally(() => {
+          if (active) setFetching(false);
+        });
+    }, 0);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [sortOrder, statusTab, page, debouncedSearch, getRouteCache, fetchWithDedup]);
 
   async function update(userId, patch) {
     const res = await fetch("/api/admin/users", {
@@ -89,10 +145,23 @@ export default function ManageUsers() {
       if (patch.verified === true) {
         alert(data.emailSent ? "User verified! Confirmation email sent to " + (data.user?.email || "user") : "User verified successfully.");
       }
-      setUsers((us) => us.map((u) => (u.id === userId ? data.user : u)));
+      setUsers((us) => {
+        if (!us) return us;
+        const mapped = us.map((u) => (u.id === userId ? data.user : u));
+        if (statusTab === "rejected" && data.user?.verificationStatus !== "REJECTED") {
+          return mapped.filter((u) => u.id !== userId);
+        }
+        if (statusTab !== "rejected" && data.user?.verificationStatus === "REJECTED") {
+          return mapped.filter((u) => u.id !== userId);
+        }
+        return mapped;
+      });
       if (selectedUser && selectedUser.id === userId) {
         setSelectedUser(data.user);
       }
+      invalidateRouteCache("users:");
+      invalidateDashboardCache();
+      refreshCounts();
     } else {
       alert(data.error || "Update failed");
     }
@@ -147,8 +216,14 @@ export default function ManageUsers() {
     const data = await res.json();
     if (res.ok) {
       alert(data.message || "User deleted and archived.");
-      setUsers((us) => us.filter((u) => u.id !== userId));
+      setUsers((us) => (us ? us.filter((u) => u.id !== userId) : us));
+      setTotal((t) => Math.max(t - 1, 0));
+      setCounts((prev) => ({ ...prev, all: Math.max((prev.all || 1) - 1, 0) }));
       if (selectedUser?.id === userId) setSelectedUser(null);
+      invalidateRouteCache("users:");
+      invalidateRouteCache("recycle-bin");
+      invalidateDashboardCache();
+      refreshCounts();
     } else {
       alert(data.error || "Delete failed.");
     }
@@ -174,8 +249,24 @@ export default function ManageUsers() {
       const data = await res.json();
       if (!res.ok) {
         alert(data.error || "Failed to update document status");
-      } else {
-        loadUsers();
+      } else if (data?.document) {
+        const applyDocUpdate = (u) => {
+          const docs = (u.documents || []).map((d) =>
+            d.id === docId ? { ...d, ...data.document } : d
+          );
+          return {
+            ...u,
+            documents: docs,
+            ...(data.userVerificationStatus ? { verificationStatus: data.userVerificationStatus } : {}),
+            ...(typeof data.userVerified === "boolean" ? { verified: data.userVerified } : {}),
+          };
+        };
+        setUsers((us) => (us ? us.map((u) => (u.documents?.some((d) => d.id === docId) ? applyDocUpdate(u) : u)) : us));
+        setSelectedUser((cur) => (cur && cur.documents?.some((d) => d.id === docId) ? applyDocUpdate(cur) : cur));
+        invalidateRouteCache("users:");
+        invalidateRouteCache("documents:");
+        invalidateDashboardCache();
+        refreshCounts();
       }
     } catch (e) {
       alert(e.message || "Failed to update document status");
@@ -185,43 +276,22 @@ export default function ManageUsers() {
   }
 
   if (error) return <main className="flex-1 px-6 py-16 text-center text-red-600">{error}</main>;
-  if (!users) return <main className="flex-1 px-6 py-16 text-slate-500">Loading…</main>;
+  if (!users) {
+    return (
+      <main className="flex-1 w-full max-w-[1400px] mx-auto px-3 sm:px-6 py-6 sm:py-10 animate-pulse">
+        <div className="h-8 w-56 rounded-lg bg-slate-200 mb-2" />
+        <div className="h-4 w-80 rounded bg-slate-100 mb-6" />
+        <div className="h-12 w-full rounded-xl bg-slate-100 mb-4" />
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="h-12 rounded-xl bg-slate-100" />
+          ))}
+        </div>
+      </main>
+    );
+  }
 
-  // Filter calculations
-  const allNonRejected = users.filter((u) => u.verificationStatus !== "REJECTED");
-  const verifiedList = users.filter(
-    (u) => (u.verified || u.verificationStatus === "ACTIVE") && u.verificationStatus !== "REJECTED"
-  );
-  const pendingList = users.filter((u) => u.verificationStatus === "PENDING");
-  const rejectedList = users.filter((u) => u.verificationStatus === "REJECTED");
-
-  // CRITICAL RULE: If an account is REJECTED, it ONLY appears in the "rejected" tab!
-  const displayedUsers = users.filter((u) => {
-    if (statusTab === "rejected") {
-      if (u.verificationStatus !== "REJECTED") return false;
-    } else {
-      // Any other tab STRICTLY EXCLUDES rejected accounts!
-      if (u.verificationStatus === "REJECTED") return false;
-
-      if (statusTab === "verified") {
-        if (!u.verified && u.verificationStatus !== "ACTIVE") return false;
-      } else if (statusTab === "pending") {
-        if (u.verificationStatus !== "PENDING") return false;
-      }
-    }
-
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const match =
-        (u.name || "").toLowerCase().includes(q) ||
-        (u.email || "").toLowerCase().includes(q) ||
-        (u.phone || "").toLowerCase().includes(q) ||
-        (u.id || "").toLowerCase().includes(q);
-      if (!match) return false;
-    }
-
-    return true;
-  });
+  const displayedUsers = users;
 
   return (
     <main className="flex-1 w-full max-w-[1400px] mx-auto px-3 sm:px-6 py-6 sm:py-10">
@@ -249,48 +319,48 @@ export default function ManageUsers() {
           <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-gray-200 text-xs font-semibold w-max">
             <button
               type="button"
-              onClick={() => setStatusTab("all")}
+              onClick={() => { setStatusTab("all"); setPage(1); }}
               className={`px-2.5 py-1.5 rounded-lg transition whitespace-nowrap ${
                 statusTab === "all"
                   ? "bg-white text-gray-900 shadow-xs font-bold"
                   : "text-slate-600 hover:text-gray-900"
               }`}
             >
-              All ({allNonRejected.length})
+              All ({counts.all})
             </button>
             <button
               type="button"
-              onClick={() => setStatusTab("verified")}
+              onClick={() => { setStatusTab("verified"); setPage(1); }}
               className={`px-2.5 py-1.5 rounded-lg transition whitespace-nowrap ${
                 statusTab === "verified"
                   ? "bg-white text-green-800 shadow-xs font-bold"
                   : "text-slate-600 hover:text-gray-900"
               }`}
             >
-              Verified ({verifiedList.length})
+              Verified ({counts.verified})
             </button>
             <button
               type="button"
-              onClick={() => setStatusTab("pending")}
+              onClick={() => { setStatusTab("pending"); setPage(1); }}
               className={`px-2.5 py-1.5 rounded-lg transition whitespace-nowrap ${
                 statusTab === "pending"
                   ? "bg-white text-amber-800 shadow-xs font-bold"
                   : "text-slate-600 hover:text-gray-900"
               }`}
             >
-              Pending ({pendingList.length})
+              Pending ({counts.pending})
             </button>
             <button
               type="button"
-              onClick={() => setStatusTab("rejected")}
+              onClick={() => { setStatusTab("rejected"); setPage(1); }}
               className={`px-2.5 py-1.5 rounded-lg transition flex items-center gap-1 whitespace-nowrap ${
                 statusTab === "rejected"
                   ? "bg-red-600 text-white shadow-xs font-bold"
                   : "text-red-700 hover:bg-red-50"
               }`}
             >
-              Rejected ({rejectedList.length})
-              {rejectedList.length > 0 && statusTab !== "rejected" && (
+              Rejected ({counts.rejected})
+              {counts.rejected > 0 && statusTab !== "rejected" && (
                 <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
               )}
             </button>
@@ -301,7 +371,7 @@ export default function ManageUsers() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+            onClick={() => { setSortOrder(sortOrder === "asc" ? "desc" : "asc"); setPage(1); }}
             className="flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition shadow-2xs cursor-pointer whitespace-nowrap"
             title="Toggle FIFO / LIFO"
           >
@@ -343,7 +413,7 @@ export default function ManageUsers() {
               <th className="text-right px-3 py-3 w-36">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className={fetching ? "opacity-60 transition-opacity" : ""}>
             {displayedUsers.length === 0 ? (
               <tr>
                 <td colSpan={9} className="px-6 py-10 text-center text-sm text-slate-400">
@@ -357,13 +427,7 @@ export default function ManageUsers() {
                 </td>
               </tr>
             ) : (
-              [...displayedUsers]
-                .sort((a, b) => {
-                  const tA = new Date(a.createdAt).getTime() || 0;
-                  const tB = new Date(b.createdAt).getTime() || 0;
-                  return sortOrder === "asc" ? tA - tB : tB - tA;
-                })
-                .map((u, index) => {
+              displayedUsers.map((u, index) => {
                   const docs = u.documents || [];
                   const verifiedDocs = docs.filter((d) => d.verificationStatus === "VERIFIED");
                   const pendingDocs = docs.filter((d) => d.verificationStatus === "PENDING");
@@ -376,7 +440,7 @@ export default function ManageUsers() {
 
                       {/* # */}
                       <td className="px-3 py-3 font-data text-xs text-slate-400 font-bold whitespace-nowrap">
-                        #{index + 1}
+                        #{(page - 1) * 25 + index + 1}
                       </td>
 
                       {/* NAME */}
@@ -591,6 +655,33 @@ export default function ManageUsers() {
           </tbody>
         </table>
       </div>
+
+      {/* Pagination Bar */}
+      {total > 25 && (
+        <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+          <span>
+            Showing page <strong className="text-slate-900">{page}</strong> of <strong className="text-slate-900">{totalPages}</strong> ({total} matching users)
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page <= 1 || fetching}
+              onClick={() => setPage((p) => Math.max(p - 1, 1))}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              disabled={page >= totalPages || fetching}
+              onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* USER DOCUMENTS REVIEW & VERIFICATION MODAL */}
       {selectedUser && (

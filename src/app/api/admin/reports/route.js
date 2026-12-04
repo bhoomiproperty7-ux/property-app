@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { prisma, withDbRetry } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/serverAuth";
+import { adminJson, getCachedAdminData, setCachedAdminData } from "@/lib/adminCache";
 
 function period(searchParams) {
   const preset = searchParams.get("period") || "30d";
@@ -18,20 +18,28 @@ function period(searchParams) {
 
 export async function GET(request) {
   const auth = await requireAdmin();
-  if (!auth.user) return NextResponse.json({ error: auth.error }, { status: auth.status });
+  if (!auth.user) return adminJson({ error: auth.error }, { status: auth.status });
   const { searchParams } = new URL(request.url);
+  const cacheScope = `reports:${searchParams.get("period") || "30d"}:${searchParams.get("from") || ""}`;
+  const cached = getCachedAdminData(auth.user, cacheScope);
+  if (cached) return adminJson(cached);
+
   const { start, end } = period(searchParams);
   const within = { gte: start, lte: end };
-  const [users, listings, documents, listingStatus, documentStatus, byType, byPurpose, byCity] = await Promise.all([
-    prisma.user.count({ where: { createdAt: within } }),
-    prisma.listing.count({ where: { createdAt: within } }),
-    prisma.userDocument.count({ where: { uploadedAt: within } }),
-    prisma.listing.groupBy({ by: ["status"], where: { createdAt: within }, _count: { _all: true } }),
-    prisma.userDocument.groupBy({ by: ["verificationStatus"], where: { uploadedAt: within }, _count: { _all: true } }),
-    prisma.listing.groupBy({ by: ["propertyType"], where: { createdAt: within }, _count: { _all: true } }),
-    prisma.listing.groupBy({ by: ["purpose"], where: { createdAt: within }, _count: { _all: true } }),
-    prisma.listing.groupBy({ by: ["city"], where: { createdAt: within }, _count: { _all: true }, orderBy: { _count: { city: "desc" } }, take: 10 }),
-  ]);
+  const [users, listings, documents, listingStatus, documentStatus, byType, byPurpose, byCity] = await withDbRetry(() =>
+    Promise.all([
+      prisma.user.count({ where: { createdAt: within } }),
+      prisma.listing.count({ where: { createdAt: within } }),
+      prisma.userDocument.count({ where: { uploadedAt: within } }),
+      prisma.listing.groupBy({ by: ["status"], where: { createdAt: within }, _count: { _all: true } }),
+      prisma.userDocument.groupBy({ by: ["verificationStatus"], where: { uploadedAt: within }, _count: { _all: true } }),
+      prisma.listing.groupBy({ by: ["propertyType"], where: { createdAt: within }, _count: { _all: true } }),
+      prisma.listing.groupBy({ by: ["purpose"], where: { createdAt: within }, _count: { _all: true } }),
+      prisma.listing.groupBy({ by: ["city"], where: { createdAt: within }, _count: { _all: true }, orderBy: { _count: { city: "desc" } }, take: 10 }),
+    ])
+  );
   const rows = (items, key) => items.map((item) => ({ label: item[key], value: item._count._all }));
-  return NextResponse.json({ period: { start, end }, totals: { users, listings, documents }, listingStatus: rows(listingStatus, "status"), documentStatus: rows(documentStatus, "verificationStatus"), byType: rows(byType, "propertyType"), byPurpose: rows(byPurpose, "purpose"), byCity: rows(byCity, "city") });
+  const payload = { period: { start, end }, totals: { users, listings, documents }, listingStatus: rows(listingStatus, "status"), documentStatus: rows(documentStatus, "verificationStatus"), byType: rows(byType, "propertyType"), byPurpose: rows(byPurpose, "purpose"), byCity: rows(byCity, "city") };
+  setCachedAdminData(auth.user, cacheScope, payload);
+  return adminJson(payload);
 }

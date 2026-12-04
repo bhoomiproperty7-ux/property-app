@@ -72,7 +72,11 @@ export function AuthProvider({ children }) {
     setLoading(false);
   }, []);
 
+  const isAdminRoute = Boolean(pathname?.startsWith("/admin"));
+
   useEffect(() => {
+    if (isAdminRoute) return undefined;
+
     const timer = setTimeout(() => {
       refreshAuth();
     }, 0);
@@ -90,7 +94,7 @@ export function AuthProvider({ children }) {
       clearTimeout(timer);
       window.removeEventListener("yourdreamland-auth-changed", handleAuthChanged);
     };
-  }, [refreshAuth, clearAuth]);
+  }, [isAdminRoute, refreshAuth, clearAuth]);
 
   const isSaved = useCallback((listingId) => savedIds.has(listingId), [savedIds]);
 
@@ -157,14 +161,14 @@ export function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       user,
-      loading,
+      loading: isAdminRoute ? false : loading,
       savedIds,
       isSaved,
       toggleSave,
       refreshAuth,
       clearAuth,
     }),
-    [user, loading, savedIds, isSaved, toggleSave, refreshAuth, clearAuth],
+    [user, isAdminRoute, loading, savedIds, isSaved, toggleSave, refreshAuth, clearAuth],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import Link from "next/link";
 import {
   Trash2,
   RotateCcw,
@@ -11,20 +10,12 @@ import {
   Users,
   HardHat,
   Sparkles,
-  Calendar,
   AlertTriangle,
   CheckCircle2,
-  XCircle,
-  Eye,
-  EyeOff,
-  Copy,
-  Check,
-  UserCheck,
-  Info,
-  Clock,
-  ChevronRight,
+  Loader2,
   ShieldAlert,
 } from "lucide-react";
+import { useAdmin } from "@/components/AdminContext";
 
 const TABS = [
   { id: "ALL", label: "All Items", icon: Trash2 },
@@ -38,42 +29,54 @@ const TABS = [
 ];
 
 export default function AdminRecycleBinPage() {
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { adjustCount, invalidateDashboardCache, getRouteCache, setRouteCache, invalidateRouteCache, fetchWithDedup } = useAdmin();
+  const cachedInit = getRouteCache("recycle-bin")?.data;
+  const [items, setItems] = useState(cachedInit || []);
+  const [loading, setLoading] = useState(!cachedInit);
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [actionBusy, setActionBusy] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
+  const [metaLoading, setMetaLoading] = useState(false);
   const [showMetadata, setShowMetadata] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
 
-  const fetchItems = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch("/api/admin/recycle-bin", { credentials: "include" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load recycle bin");
-      setItems(data.items || []);
-    } catch (err) {
-      setError(err.message || "Something went wrong loading the recycle bin.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    let active = true;
+    const cached = getRouteCache("recycle-bin");
     const timer = setTimeout(() => {
-      fetchItems();
+      if (!active) return;
+      if (cached?.data) {
+        setItems(cached.data);
+        setLoading(false);
+        if (cached.isFresh) return;
+      }
+      fetchWithDedup("recycle-bin", async () => {
+        const res = await fetch("/api/admin/recycle-bin", { credentials: "include" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to load recycle bin");
+        return data.items || [];
+      })
+        .then((nextItems) => {
+          if (active && nextItems) setItems(nextItems);
+        })
+        .catch((err) => {
+          if (active && !cached?.data) setError(err.message || "Something went wrong loading the recycle bin.");
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
     }, 0);
-    return () => clearTimeout(timer);
-  }, []);
 
-  // Filtered items based on active tab and search query
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [getRouteCache, fetchWithDedup]);
+
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
-      // Tab matching
       if (activeTab === "HOUSES" && item.type !== "HOUSE") return false;
       if (activeTab === "PROPERTIES" && item.type !== "PROPERTY") return false;
       if (activeTab === "USERS" && item.type !== "USER") return false;
@@ -82,14 +85,13 @@ export default function AdminRecycleBinPage() {
       if (activeTab === "BHK_LIFESTYLE" && item.type !== "BHK_LIFESTYLE") return false;
       if (activeTab === "FESTIVAL" && item.type !== "FESTIVAL_OFFER") return false;
 
-      // Search matching (Title, subtitle, note, deletedBy)
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const titleMatch = (item.title || "").toLowerCase().includes(q);
         const subMatch = (item.subtitle || "").toLowerCase().includes(q);
         const noteMatch = (item.note || "").toLowerCase().includes(q);
         const adminMatch = (item.deletedBy?.name || item.deletedBy?.email || "").toLowerCase().includes(q);
-        const cityMatch = (item.metaData?.city || "").toLowerCase().includes(q);
+        const cityMatch = (item.searchCity || item.metaData?.city || "").toLowerCase().includes(q);
         if (!titleMatch && !subMatch && !noteMatch && !adminMatch && !cityMatch) {
           return false;
         }
@@ -99,7 +101,6 @@ export default function AdminRecycleBinPage() {
     });
   }, [items, activeTab, searchQuery]);
 
-  // Counts summary
   const counts = useMemo(() => {
     return {
       all: items.length,
@@ -107,14 +108,39 @@ export default function AdminRecycleBinPage() {
       properties: items.filter((i) => i.type === "PROPERTY").length,
       users: items.filter((i) => i.type === "USER").length,
       builders: items.filter((i) => i.type === "BUILDER").length,
+      testimonials: items.filter((i) => i.type === "TESTIMONIAL").length,
+      bhkLifestyle: items.filter((i) => i.type === "BHK_LIFESTYLE").length,
       festival: items.filter((i) => i.type === "FESTIVAL_OFFER").length,
     };
   }, [items]);
 
-  // Handle Restore
+  const openMetadataModal = async (item) => {
+    setSelectedItem(item);
+    setShowMetadata(true);
+    if (item.metaData) return;
+
+    setMetaLoading(true);
+    try {
+      const res = await fetch(
+        `/api/admin/recycle-bin?id=${encodeURIComponent(item.id)}&includeMeta=1`,
+        { credentials: "include" },
+      );
+      const data = await res.json();
+      if (res.ok && data.metaData) {
+        setSelectedItem((curr) => (curr?.id === item.id ? { ...curr, metaData: data.metaData } : curr));
+        setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, metaData: data.metaData } : x)));
+      }
+    } catch {}
+    finally {
+      setMetaLoading(false);
+    }
+  };
+
+  // In-place optimistic/immediate row removal — NO full-table refetch!
   const handleRestore = async (item) => {
+    if (actionBusy) return;
     if (!confirm(`Are you sure you want to restore "${item.title}"?`)) return;
-    setActionBusy(item.id);
+    setActionBusy({ id: item.id, mode: "restore" });
     try {
       const res = await fetch("/api/admin/recycle-bin", {
         method: "POST",
@@ -124,9 +150,19 @@ export default function AdminRecycleBinPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
+
+      const remaining = items.filter((x) => x.id !== item.id);
+      setItems(remaining);
+      setRouteCache("recycle-bin", remaining);
+      if (selectedItem?.id === item.id) {
+        setShowMetadata(false);
+        setSelectedItem(null);
+      }
+      if (item.type === "USER") adjustCount("deletedUsers", -1);
+      invalidateRouteCache("properties:");
+      invalidateDashboardCache();
       setSuccessMsg(data.message || `"${item.title}" restored successfully!`);
       setTimeout(() => setSuccessMsg(""), 3500);
-      fetchItems();
     } catch (err) {
       alert(err.message || "Failed to restore");
     } finally {
@@ -134,24 +170,36 @@ export default function AdminRecycleBinPage() {
     }
   };
 
-  // Handle Permanent Delete
   const handlePermanentDelete = async (item) => {
+    if (actionBusy) return;
     const confirmation = prompt(
-      `⚠️ PERMANENT DELETE WARNING: This action CANNOT be undone.\nTo permanently wipe "${item.title}" forever, type DELETE below:`
+      `⚠️ PERMANENT DELETE WARNING: This action CANNOT be undone.\nTo permanently wipe "${item.title}" forever, type DELETE below:`,
     );
     if (confirmation !== "DELETE") return;
 
-    setActionBusy(item.id);
+    setActionBusy({ id: item.id, mode: "purge" });
     try {
-      const res = await fetch(`/api/admin/recycle-bin?id=${encodeURIComponent(item.id)}&type=${encodeURIComponent(item.type)}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
+      const res = await fetch(
+        `/api/admin/recycle-bin?id=${encodeURIComponent(item.id)}&type=${encodeURIComponent(item.type)}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        },
+      );
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
+
+      const remaining = items.filter((x) => x.id !== item.id);
+      setItems(remaining);
+      setRouteCache("recycle-bin", remaining);
+      if (selectedItem?.id === item.id) {
+        setShowMetadata(false);
+        setSelectedItem(null);
+      }
+      if (item.type === "USER") adjustCount("deletedUsers", -1);
+      invalidateDashboardCache();
       setSuccessMsg(`"${item.title}" has been permanently purged.`);
       setTimeout(() => setSuccessMsg(""), 3500);
-      fetchItems();
     } catch (err) {
       alert(err.message || "Failed to permanently delete");
     } finally {
@@ -214,6 +262,10 @@ export default function AdminRecycleBinPage() {
                 ? counts.users
                 : tab.id === "BUILDERS"
                 ? counts.builders
+                : tab.id === "TESTIMONIALS"
+                ? counts.testimonials
+                : tab.id === "BHK_LIFESTYLE"
+                ? counts.bhkLifestyle
                 : counts.festival;
 
             const isActive = activeTab === tab.id;
@@ -270,11 +322,13 @@ export default function AdminRecycleBinPage() {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="p-12 text-center text-sm font-semibold text-gray-400">
-                    Loading recycle bin items...
-                  </td>
-                </tr>
+                [1, 2, 3, 4].map((idx) => (
+                  <tr key={idx}>
+                    <td colSpan={6} className="p-4">
+                      <div className="h-10 animate-pulse rounded-xl bg-gray-100" />
+                    </td>
+                  </tr>
+                ))
               ) : filteredItems.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="p-12 text-center">
@@ -287,7 +341,9 @@ export default function AdminRecycleBinPage() {
                 </tr>
               ) : (
                 filteredItems.map((item) => {
-                  const isBusy = actionBusy === item.id;
+                  const isRestoring = actionBusy?.id === item.id && actionBusy?.mode === "restore";
+                  const isPurging = actionBusy?.id === item.id && actionBusy?.mode === "purge";
+                  const rowBusy = actionBusy?.id === item.id;
                   const typeBadgeColor =
                     item.type === "HOUSE"
                       ? "bg-amber-100 text-amber-800 border-amber-200"
@@ -315,10 +371,8 @@ export default function AdminRecycleBinPage() {
                         <div className="font-bold text-gray-900 line-clamp-1">{item.title}</div>
                         <div className="text-xs text-gray-500 line-clamp-1">{item.subtitle}</div>
                         <button
-                          onClick={() => {
-                            setSelectedItem(item);
-                            setShowMetadata(true);
-                          }}
+                          type="button"
+                          onClick={() => openMetadataModal(item)}
                           className="mt-1 text-[11px] font-semibold text-[#c41920] hover:underline cursor-pointer"
                         >
                           View Full Metadata &rarr;
@@ -349,23 +403,25 @@ export default function AdminRecycleBinPage() {
                       <td className="p-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
-                            disabled={isBusy}
+                            type="button"
+                            disabled={rowBusy}
                             onClick={() => handleRestore(item)}
                             title="Restore item back to active status"
                             className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-600 hover:text-white transition disabled:opacity-50 cursor-pointer"
                           >
-                            <RotateCcw size={13} />
-                            <span>Restore</span>
+                            {isRestoring ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />}
+                            <span>{isRestoring ? "Restoring…" : "Restore"}</span>
                           </button>
 
                           <button
-                            disabled={isBusy}
+                            type="button"
+                            disabled={rowBusy}
                             onClick={() => handlePermanentDelete(item)}
                             title="Permanently erase forever"
                             className="inline-flex items-center gap-1 rounded-xl bg-red-50 border border-red-200 px-3 py-1.5 text-xs font-bold text-[#c41920] hover:bg-[#c41920] hover:text-white transition disabled:opacity-50 cursor-pointer"
                           >
-                            <Trash2 size={13} />
-                            <span>Purge</span>
+                            {isPurging ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                            <span>{isPurging ? "Purging…" : "Purge"}</span>
                           </button>
                         </div>
                       </td>
@@ -391,6 +447,7 @@ export default function AdminRecycleBinPage() {
                 <p className="text-xs text-gray-500">Deleted ID: {selectedItem.id}</p>
               </div>
               <button
+                type="button"
                 onClick={() => setShowMetadata(false)}
                 className="rounded-full bg-gray-100 p-2 text-gray-500 hover:bg-gray-200"
               >
@@ -415,24 +472,27 @@ export default function AdminRecycleBinPage() {
                 <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
                   Complete Raw Metadata
                 </h4>
-                <pre className="max-h-64 overflow-y-auto rounded-xl bg-slate-900 p-4 text-[11px] text-emerald-400 font-mono">
-                  {JSON.stringify(selectedItem.metaData || {}, null, 2)}
-                </pre>
+                {metaLoading ? (
+                  <div className="h-32 animate-pulse rounded-xl bg-slate-900/10" />
+                ) : (
+                  <pre className="max-h-64 overflow-y-auto rounded-xl bg-slate-900 p-4 text-[11px] text-emerald-400 font-mono">
+                    {JSON.stringify(selectedItem.metaData || {}, null, 2)}
+                  </pre>
+                )}
               </div>
             </div>
 
             <div className="mt-6 flex justify-end gap-3 pt-4 border-t border-gray-100">
               <button
+                type="button"
                 onClick={() => setShowMetadata(false)}
                 className="rounded-xl bg-gray-100 px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-200"
               >
                 Close
               </button>
               <button
-                onClick={() => {
-                  setShowMetadata(false);
-                  handleRestore(selectedItem);
-                }}
+                type="button"
+                onClick={() => handleRestore(selectedItem)}
                 className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
               >
                 Restore Item

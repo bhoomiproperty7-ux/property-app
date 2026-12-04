@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Users,
@@ -16,6 +16,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import StatusBadge from "@/components/StatusBadge";
+import { useAdmin } from "@/components/AdminContext";
 
 const cards = [
   { key: "totalUsers", label: "Total Users", href: "/admin/users", icon: Users, color: "text-blue-600", bg: "bg-blue-50" },
@@ -31,11 +32,29 @@ const cards = [
 ];
 
 export default function AdminDashboard() {
-  const [data, setData] = useState(null);
+  const { dashboardCache, setDashboardCache, isDashboardFresh } = useAdmin();
+  const [data, setData] = useState(dashboardCache);
   const [error, setError] = useState("");
+  const fetchingRef = useRef(false);
 
   useEffect(() => {
-    fetch("/api/admin/dashboard", { credentials: "include" })
+    if (isDashboardFresh()) return undefined;
+    if (fetchingRef.current) return undefined;
+
+    let active = true;
+    fetchingRef.current = true;
+
+    const seenUsersAt =
+      typeof window !== "undefined" ? localStorage.getItem("yourdreamland_admin_seen_users_at") : null;
+    const seenInquiriesAt =
+      typeof window !== "undefined" ? localStorage.getItem("yourdreamland_admin_seen_inquiries_at") : null;
+
+    const params = new URLSearchParams();
+    if (seenUsersAt) params.set("seenUsersAt", seenUsersAt);
+    if (seenInquiriesAt) params.set("seenInquiriesAt", seenInquiriesAt);
+
+    const qs = params.toString();
+    fetch(`/api/admin/dashboard${qs ? `?${qs}` : ""}`, { credentials: "include" })
       .then(async (response) => {
         const text = await response.text();
         let result = {};
@@ -45,13 +64,39 @@ export default function AdminDashboard() {
           throw new Error("Invalid response received from server. Please refresh.");
         }
         if (!response.ok) throw new Error(result.error || `Server returned error (${response.status})`);
-        setData(result);
+        if (active) {
+          setData(result);
+          setDashboardCache(result);
+        }
       })
-      .catch((reason) => setError(reason.message));
-  }, []);
+      .catch((reason) => {
+        if (active && !data) setError(reason.message);
+      })
+      .finally(() => {
+        fetchingRef.current = false;
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isDashboardFresh, setDashboardCache, data]);
 
   if (error) return <p className="rounded-xl bg-red-50 p-4 text-red-700">{error}</p>;
-  if (!data) return <p className="text-sm text-slate-500">Loading dashboard...</p>;
+  if (!data) {
+    return (
+      <div className="space-y-8">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((idx) => (
+            <div key={idx} className="h-28 animate-pulse rounded-2xl border border-gray-100 bg-white p-5 shadow-sm" />
+          ))}
+        </div>
+        <div className="grid gap-8 xl:grid-cols-2">
+          <div className="h-56 animate-pulse rounded-2xl border border-gray-100 bg-white p-5 shadow-sm" />
+          <div className="h-56 animate-pulse rounded-2xl border border-gray-100 bg-white p-5 shadow-sm" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>

@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
+import { prisma, withDbRetry } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/serverAuth";
 import { ROLES, text } from "@/lib/validation";
 import { notifyEmail, sendAccountVerifiedEmail, sendAccountRejectedEmail } from "@/lib/mailer";
 import { getAppOrigin } from "@/lib/emailVerification";
 import { hashPassword } from "@/lib/auth";
 import { invalidateListingsCache } from "@/lib/cacheInvalidation";
+import { adminJson, invalidateAdminCaches } from "@/lib/adminCache";
 
 const safeUser = {
   id: true,
@@ -37,16 +39,108 @@ const safeUser = {
 export async function GET(req) {
   try {
     const auth = await requireAdmin();
-    if (!auth.user) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    if (!auth.user) return adminJson({ error: auth.error }, { status: auth.status });
+
     const { searchParams } = new URL(req.url);
     // FIFO order: First registered user appears first (createdAt: "asc" by default)
-    const order = searchParams.get("order") === "desc" ? "desc" : "asc";
-    const users = await prisma.user.findMany({ select: safeUser, orderBy: { createdAt: order }, take: 500 });
+    const isDesc = searchParams.get("order") === "desc";
+    const status = (searchParams.get("status") || "all").toLowerCase();
+    const q = (searchParams.get("q") || "").trim();
+    const likePattern = q ? `%${q}%` : null;
+    const page = Math.max(parseInt(searchParams.get("page") || "1", 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(searchParams.get("limit") || "25", 10) || 25, 1), 100);
+    const skip = (page - 1) * limit;
+    const orderSql = isDesc ? Prisma.sql`DESC` : Prisma.sql`ASC`;
 
-    return NextResponse.json({ users });
+    const resultRows = await withDbRetry(() =>
+      prisma.$queryRaw`
+        WITH filtered AS (
+          SELECT
+            u."id",
+            u."name",
+            u."email",
+            u."phone",
+            u."role"::text AS "role",
+            u."adminArea",
+            u."verified",
+            u."verificationStatus"::text AS "verificationStatus",
+            u."rejectionReason",
+            u."rejectedAt",
+            u."createdAt"
+          FROM "User" u
+          WHERE (
+            (${status} = 'rejected' AND u."verificationStatus" = 'REJECTED')
+            OR (${status} = 'verified' AND u."verificationStatus" <> 'REJECTED' AND (u."verified" = true OR u."verificationStatus" = 'ACTIVE'))
+            OR (${status} = 'pending' AND u."verificationStatus" = 'PENDING')
+            OR (${status} NOT IN ('rejected', 'verified', 'pending') AND u."verificationStatus" <> 'REJECTED')
+          )
+          AND (
+            ${likePattern}::text IS NULL
+            OR u."name" ILIKE ${likePattern}
+            OR u."email" ILIKE ${likePattern}
+            OR u."phone" ILIKE ${likePattern}
+            OR u."id" ILIKE ${likePattern}
+          )
+        ),
+        page_rows AS (
+          SELECT
+            f.*,
+            COALESCE(
+              (
+                SELECT json_agg(
+                  json_build_object(
+                    'id', d."id",
+                    'documentType', d."documentType",
+                    'originalName', d."originalName",
+                    'cloudinaryUrl', d."cloudinaryUrl",
+                    'fileType', d."fileType",
+                    'verificationStatus', d."verificationStatus"::text,
+                    'rejectionReason', d."rejectionReason",
+                    'uploadedAt', d."uploadedAt"
+                  )
+                  ORDER BY d."uploadedAt" DESC
+                )
+                FROM "UserDocument" d
+                WHERE d."userId" = f."id"
+              ),
+              '[]'::json
+            ) AS "documents"
+          FROM filtered f
+          ORDER BY f."createdAt" ${orderSql}
+          LIMIT ${limit} OFFSET ${skip}
+        ),
+        all_counts AS (
+          SELECT
+            COUNT(*) FILTER (WHERE "verificationStatus" <> 'REJECTED')::int AS "all",
+            COUNT(*) FILTER (WHERE ("verified" = true OR "verificationStatus" = 'ACTIVE') AND "verificationStatus" <> 'REJECTED')::int AS "verified",
+            COUNT(*) FILTER (WHERE "verificationStatus" = 'PENDING')::int AS "pending",
+            COUNT(*) FILTER (WHERE "verificationStatus" = 'REJECTED')::int AS "rejected"
+          FROM "User"
+        )
+        SELECT
+          COALESCE((SELECT json_agg(page_rows ORDER BY page_rows."createdAt" ${orderSql}) FROM page_rows), '[]'::json) AS "users",
+          (SELECT COUNT(*)::int FROM filtered) AS "total",
+          (SELECT row_to_json(all_counts) FROM all_counts) AS "counts"
+      `,
+    );
+
+    const row = resultRows?.[0] || {};
+    const users = Array.isArray(row.users) ? row.users : [];
+    const total = Number(row.total || 0);
+    const counts = row.counts || { all: 0, verified: 0, pending: 0, rejected: 0 };
+    const totalPages = Math.max(Math.ceil(total / limit), 1);
+
+    return adminJson({
+      users,
+      total,
+      page,
+      limit,
+      totalPages,
+      counts,
+    });
   } catch (error) {
     console.error("ADMIN USERS GET ERROR:", error);
-    return NextResponse.json({ error: error.message || "Failed to fetch users" }, { status: 500 });
+    return adminJson({ error: error.message || "Failed to fetch users" }, { status: 500 });
   }
 }
 
@@ -155,7 +249,23 @@ export async function PATCH(req) {
   if (!Object.keys(data).length) return NextResponse.json({ error: "No changes supplied" }, { status: 400 });
   const user = await prisma.user.update({ where: { id: target.id }, data: { ...data }, select: safeUser });
 
-  await prisma.adminAudit.create({ data: { adminId: auth.user.id, action: data.verificationStatus === "REJECTED" ? "USER_REJECTED" : "USER_UPDATED", targetType: "USER", targetId: target.id, metadata: { changedFields: Object.keys(data), previousRole: target.role, nextRole: user.role, verified: user.verified, verificationStatus: user.verificationStatus, rejectionReason: data.rejectionReason || null } } });
+  await prisma.adminAudit.create({
+    data: {
+      adminId: auth.user.id,
+      action: data.verificationStatus === "REJECTED" ? "USER_REJECTED" : "USER_UPDATED",
+      targetType: "USER",
+      targetId: target.id,
+      metadata: {
+        changedFields: Object.keys(data),
+        previousRole: target.role,
+        nextRole: user.role,
+        verified: user.verified,
+        verificationStatus: user.verificationStatus,
+        rejectionReason: data.rejectionReason || null,
+      },
+    },
+  });
+  invalidateAdminCaches();
   if (data.verified !== undefined) {
     invalidateListingsCache();
   }

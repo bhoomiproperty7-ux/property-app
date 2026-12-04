@@ -122,7 +122,15 @@ export default function AdminBhkLifestylePage() {
 
       setSuccess(editingId ? "BHK option updated successfully!" : "New BHK option created successfully!");
       setModalOpen(false);
-      loadData();
+      if (data?.bhk) {
+        setBhkList((prev) =>
+          editingId
+            ? prev.map((item) => (item.id.toLowerCase() === String(editingId).toLowerCase() ? data.bhk : item))
+            : [...prev, data.bhk]
+        );
+      } else {
+        loadData();
+      }
     } catch (err) {
       alert(err.message);
     } finally {
@@ -143,7 +151,7 @@ export default function AdminBhkLifestylePage() {
       if (!res.ok) throw new Error(data.error || "Failed to delete");
 
       setSuccess(`BHK "${id}" moved to Recycle Bin.`);
-      loadData();
+      setBhkList((prev) => prev.filter((item) => item.id.toLowerCase() !== String(id).toLowerCase()));
     } catch (err) {
       alert(err.message);
     }

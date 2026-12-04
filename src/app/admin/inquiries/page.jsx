@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Search, ChevronLeft, ChevronRight, Landmark, Mail, Building, Eye, Sparkles } from "lucide-react";
+import { useAdmin } from "@/components/AdminContext";
 
 export default function AdminInquiriesPage() {
-  const [data, setData] = useState(null);
+  const { getRouteCache, fetchWithDedup } = useAdmin();
+  const initialCached = getRouteCache("inquiries:1:")?.data || null;
+  const [data, setData] = useState(initialCached);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -20,16 +23,36 @@ export default function AdminInquiriesPage() {
   }, [query]);
 
   useEffect(() => {
+    let active = true;
+    const cacheKey = `inquiries:${page}:${debouncedQuery}`;
+    const cached = getRouteCache(cacheKey);
     const params = new URLSearchParams({ page: String(page) });
     if (debouncedQuery) params.set("search", debouncedQuery);
-    fetch(`/api/admin/inquiries?${params}`)
-      .then(async (response) => {
+
+    const timer = setTimeout(() => {
+      if (!active) return;
+      if (cached?.data) {
+        setData(cached.data);
+        if (cached.isFresh) return;
+      }
+      fetchWithDedup(cacheKey, async () => {
+        const response = await fetch(`/api/admin/inquiries?${params}`);
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error);
-        setData(result);
+        if (!response.ok) throw new Error(result.error || "Failed to load inquiries");
+        return result;
       })
-      .catch((reason) => setError(reason.message));
-  }, [page, debouncedQuery]);
+        .then((result) => {
+          if (active && result) setData(result);
+        })
+        .catch((reason) => {
+          if (active && !cached?.data) setError(reason.message);
+        });
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [page, debouncedQuery, getRouteCache, fetchWithDedup]);
 
   if (error) return <p className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm font-semibold text-red-700">{error}</p>;
   if (!data) return <p className="text-sm font-medium text-gray-500">Loading inquiries...</p>;

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { prisma, withDbRetry } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/serverAuth";
 import { invalidateHomepageContentCache } from "@/lib/cacheInvalidation";
+import { invalidateAdminCaches } from "@/lib/adminCache";
 
 function normalizeSection(section) {
   return {
@@ -23,37 +24,48 @@ export async function GET() {
   }
   if (auth.user.role !== "SUPER_ADMIN") return NextResponse.json({ error: "Super-admin access required" }, { status: 403 });
 
-  const [sections, listings] = await Promise.all([
-    prisma.homepageSection.findMany({
-      where: { isActive: true },
-      orderBy: { sortOrder: "asc" },
-      include: {
-        items: {
-          orderBy: { sortOrder: "asc" },
-          include: {
-            listing: {
-              include: { photos: true },
+  const [sections, listings] = await withDbRetry(() =>
+    Promise.all([
+      prisma.homepageSection.findMany({
+        where: { isActive: true },
+        orderBy: { sortOrder: "asc" },
+        include: {
+          items: {
+            orderBy: { sortOrder: "asc" },
+            include: {
+              listing: {
+                select: {
+                  id: true,
+                  title: true,
+                  area: true,
+                  city: true,
+                  propertyType: true,
+                  purpose: true,
+                  price: true,
+                  photos: { take: 1, select: { id: true, url: true } },
+                },
+              },
             },
           },
         },
-      },
-    }),
-    prisma.listing.findMany({
-      where: { status: { in: ["APPROVED", "ACTIVE"] } },
-      orderBy: { createdAt: "desc" },
-      take: 200,
-      select: {
-        id: true,
-        title: true,
-        area: true,
-        city: true,
-        propertyType: true,
-        purpose: true,
-        price: true,
-        photos: { take: 1 },
-      },
-    }),
-  ]);
+      }),
+      prisma.listing.findMany({
+        where: { status: { in: ["APPROVED", "ACTIVE"] } },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        select: {
+          id: true,
+          title: true,
+          area: true,
+          city: true,
+          propertyType: true,
+          purpose: true,
+          price: true,
+          photos: { take: 1, select: { url: true } },
+        },
+      }),
+    ])
+  );
 
   return NextResponse.json({
     sections: sections.map(normalizeSection),
@@ -89,19 +101,21 @@ export async function POST(req) {
     return NextResponse.json({ error: "At least one listing is required" }, { status: 400 });
   }
 
-  const validListings = await prisma.listing.findMany({
-    where: {
-      id: { in: listingIds },
-      status: { in: ["APPROVED", "ACTIVE"] },
-    },
-    select: { id: true },
-  });
+  const validListings = await withDbRetry(() =>
+    prisma.listing.findMany({
+      where: {
+        id: { in: listingIds },
+        status: { in: ["APPROVED", "ACTIVE"] },
+      },
+      select: { id: true },
+    })
+  );
 
   if (validListings.length !== new Set(listingIds).size) {
     return NextResponse.json({ error: "Only approved listings can be added to homepage sections" }, { status: 400 });
   }
 
-  const count = await prisma.homepageSection.count();
+  const count = await withDbRetry(() => prisma.homepageSection.count());
 
   const section = await prisma.homepageSection.create({
     data: {
@@ -118,13 +132,27 @@ export async function POST(req) {
     },
     include: {
       items: {
-        include: { listing: { include: { photos: true } } },
+        include: {
+          listing: {
+            select: {
+              id: true,
+              title: true,
+              area: true,
+              city: true,
+              propertyType: true,
+              purpose: true,
+              price: true,
+              photos: { take: 1, select: { id: true, url: true } },
+            },
+          },
+        },
         orderBy: { sortOrder: "asc" },
       },
     },
   });
 
   invalidateHomepageContentCache();
+  invalidateAdminCaches();
   return NextResponse.json({ section: normalizeSection(section) });
 }
 
@@ -144,5 +172,6 @@ export async function DELETE(req) {
 
   await prisma.homepageSection.delete({ where: { id: sectionId } });
   invalidateHomepageContentCache();
+  invalidateAdminCaches();
   return NextResponse.json({ ok: true });
 }

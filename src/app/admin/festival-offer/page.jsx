@@ -77,7 +77,7 @@ export default function AdminFestivalOfferPage() {
       if (!res.ok) throw new Error(data.error);
 
       setMsg("Festival offer moved to Recycle Bin.");
-      fetchOffer();
+      setOffer((prev) => (prev ? { ...prev, isActive: false } : prev));
     } catch (err) {
       setError(err.message || "Delete failed");
     }

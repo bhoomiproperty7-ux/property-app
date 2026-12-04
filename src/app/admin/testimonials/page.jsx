@@ -110,7 +110,15 @@ export default function AdminTestimonialsPage() {
 
       setSuccess(editingId ? "Testimonial updated successfully!" : "Testimonial added successfully!");
       setModalOpen(false);
-      loadTestimonials();
+      if (data?.testimonial) {
+        setTestimonials((prev) =>
+          editingId
+            ? prev.map((item) => (String(item.id) === String(editingId) ? data.testimonial : item))
+            : [data.testimonial, ...prev]
+        );
+      } else {
+        loadTestimonials();
+      }
     } catch (err) {
       alert(err.message);
     } finally {
@@ -131,7 +139,7 @@ export default function AdminTestimonialsPage() {
       if (!res.ok) throw new Error(data.error || "Failed to delete");
 
       setSuccess(`Testimonial by "${name}" moved to Recycle Bin.`);
-      loadTestimonials();
+      setTestimonials((prev) => prev.filter((item) => String(item.id) !== String(id)));
     } catch (err) {
       alert(err.message);
     }

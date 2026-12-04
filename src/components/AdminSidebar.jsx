@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
   BarChart3,
@@ -12,13 +12,13 @@ import {
   LogOut,
   FileBarChart,
   Settings,
-  UserX,
   MessageSquare,
   Trash2,
   Sparkles,
   HardHat,
   Home,
 } from "lucide-react";
+import { useAdmin } from "@/components/AdminContext";
 
 const allLinks = [
   { href: "/admin/dashboard", label: "Dashboard", icon: BarChart3, superAdminOnly: false },
@@ -37,63 +37,13 @@ const allLinks = [
 
 export default function AdminSidebar({ userRole: initialRole }) {
   const [open, setOpen] = useState(false);
-  const [counts, setCounts] = useState({});
-  const [role, setRole] = useState(initialRole || null);
+  const { counts, role: contextRole, clearAllClientCaches } = useAdmin();
+  const role = contextRole || initialRole || null;
   const router = useRouter();
   const pathname = usePathname();
 
-  // Fetch live counts and role with seen timestamps from localStorage
-  const refreshCounts = useCallback(() => {
-    const seenUsersAt = typeof window !== "undefined" ? localStorage.getItem("yourdreamland_admin_seen_users_at") : null;
-    const seenInquiriesAt = typeof window !== "undefined" ? localStorage.getItem("yourdreamland_admin_seen_inquiries_at") : null;
-
-    const params = new URLSearchParams();
-    if (seenUsersAt) params.set("seenUsersAt", seenUsersAt);
-    if (seenInquiriesAt) params.set("seenInquiriesAt", seenInquiriesAt);
-
-    fetch(`/api/admin/dashboard?${params.toString()}`, { credentials: "include" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.stats) {
-          setCounts(data.stats);
-        }
-        if (data?.role) {
-          setRole(data.role);
-        }
-      })
-      .catch(() => { });
-  }, []);
-
-  // When admin navigates to /admin/users or /admin/inquiries, mark as seen
-  useEffect(() => {
-    if (!pathname) return undefined;
-
-    const resetPatch = {};
-    if (pathname.startsWith("/admin/users") && !pathname.startsWith("/admin/users/delete")) {
-      localStorage.setItem("yourdreamland_admin_seen_users_at", new Date().toISOString());
-      resetPatch.newUsers = 0;
-    }
-
-    if (pathname.startsWith("/admin/inquiries")) {
-      localStorage.setItem("yourdreamland_admin_seen_inquiries_at", new Date().toISOString());
-      resetPatch.newInquiries = 0;
-    }
-
-    if (Object.keys(resetPatch).length === 0) return undefined;
-    const timer = setTimeout(() => {
-      setCounts((prev) => ({ ...prev, ...resetPatch }));
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [pathname]);
-
-  // Initial fetch and 15s auto-polling for real-time live notification updates
-  useEffect(() => {
-    refreshCounts();
-    const interval = setInterval(refreshCounts, 15000);
-    return () => clearInterval(interval);
-  }, [refreshCounts]);
-
   async function logout() {
+    clearAllClientCaches();
     await fetch("/api/admin/auth/logout", {
       method: "POST",
       credentials: "include",
@@ -105,7 +55,6 @@ export default function AdminSidebar({ userRole: initialRole }) {
 
   const isSuperAdmin = role === "SUPER_ADMIN";
 
-  // Filter links: Recycle Bin and Super Admin actions are only visible to Super Admin
   const filteredLinks = allLinks.filter((item) => {
     if (item.superAdminOnly) {
       return isSuperAdmin;
@@ -132,8 +81,9 @@ export default function AdminSidebar({ userRole: initialRole }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-full w-64 flex-col border-r border-[#3d070b] bg-[#200406] p-5 text-white shadow-xl transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"
-          }`}
+        className={`fixed inset-y-0 left-0 z-50 flex h-full w-64 flex-col border-r border-[#3d070b] bg-[#200406] p-5 text-white shadow-xl transition-transform lg:translate-x-0 ${
+          open ? "translate-x-0" : "-translate-x-full"
+        }`}
       >
         <div className="mb-6 flex shrink-0 items-center justify-between border-b border-white/10 pb-5">
           <Link
@@ -188,11 +138,14 @@ export default function AdminSidebar({ userRole: initialRole }) {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={true}
+                onMouseEnter={() => router.prefetch(item.href)}
                 onClick={() => setOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${isActive
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+                  isActive
                     ? "bg-[#c41920] text-white shadow-md"
                     : "text-[#fff1f2] hover:bg-[#c41920]/60 hover:text-white"
-                  }`}
+                }`}
               >
                 <Icon size={18} />
                 <span className="flex-1">{item.label}</span>

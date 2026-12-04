@@ -112,7 +112,11 @@ export default function ManageRecommendationsPage() {
       setTitle("");
       setSubtitle("");
       setSelectedIds([]);
-      loadData();
+      if (data?.section) {
+        setSections((prev) => [...prev, data.section]);
+      } else {
+        loadData();
+      }
     } catch (err) {
       setError(err.message);
     } finally {
