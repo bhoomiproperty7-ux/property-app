@@ -1,92 +1,98 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
 import { parseLocationString } from "@/lib/indianLocations";
-
-import {
-  hashPassword,
-} from "@/lib/auth";
-
-import {
-  email,
-  personName,
-  phone,
-} from "@/lib/validation";
+import { hashPassword } from "@/lib/auth";
+import { email, personName, phone } from "@/lib/validation";
 import { validateCountryPhone } from "@/lib/phoneCountries";
-
-import { sendEmailVerificationOtp } from "@/lib/emailVerification";
+import { getAppOrigin, sendEmailVerificationOtp } from "@/lib/emailVerification";
 import { sendAdminNewUserNotification } from "@/lib/mailer";
+import { destroyUserDocument, uploadUserDocument, validateDocument } from "@/lib/userDocuments";
 
-import {
-  uploadUserDocument,
-  validateDocument,
-} from "@/lib/userDocuments";
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-/* =========================================================
-   POST SIGNUP
-========================================================= */
+async function uploadAndSaveSignupDocuments(validatedFiles, userId) {
+  const results = await Promise.allSettled(
+    validatedFiles.map(({ file, documentType, bytes }) =>
+      uploadUserDocument(file, userId, documentType, { validatedBytes: bytes })
+    )
+  );
+
+  const succeededUploads = [];
+  let hasUploadFailure = false;
+
+  results.forEach((outcome, index) => {
+    if (outcome.status === "fulfilled") {
+      succeededUploads.push({
+        documentType: validatedFiles[index].documentType,
+        document: outcome.value,
+      });
+    } else {
+      hasUploadFailure = true;
+      console.error(
+        `SIGNUP DOCUMENT UPLOAD ERROR (${validatedFiles[index].documentType}):`,
+        outcome.reason?.message || outcome.reason
+      );
+    }
+  });
+
+  if (succeededUploads.length > 0) {
+    try {
+      await prisma.userDocument.createMany({
+        data: succeededUploads.map(({ documentType, document }) => ({
+          userId,
+          documentType,
+          originalName: document.originalName,
+          cloudinaryUrl: document.cloudinaryUrl,
+          cloudinaryPublicId: document.cloudinaryPublicId,
+          fileType: document.fileType,
+          format: document.format,
+          resourceType: document.resourceType,
+          size: document.size,
+        })),
+      });
+    } catch (dbError) {
+      console.error("SIGNUP DOCUMENT DB SAVE ERROR:", dbError?.message || dbError);
+      // Roll back Cloudinary assets if persisting metadata to PostgreSQL failed
+      // so orphaned files do not accumulate without DB references.
+      await Promise.allSettled(
+        succeededUploads.map(({ document }) =>
+          destroyUserDocument(document.cloudinaryPublicId, document.resourceType)
+        )
+      );
+      return { documentUploadPending: true };
+    }
+  }
+
+  return { documentUploadPending: hasUploadFailure };
+}
 
 export async function POST(req) {
   try {
-    /* =======================================================
-       FORM DATA
-    ======================================================= */
-
-    const body =
-      await req.formData().catch(() => null);
-
+    const body = await req.formData().catch(() => null);
     if (!body) {
-      return NextResponse.json(
-        {
-          error:
-            "Invalid registration form",
-        },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Invalid registration form" }, { status: 400 });
     }
 
-    const value = (key) =>
-      String(body.get(key) || "");
+    const value = (key) => String(body.get(key) || "");
 
-    /* =======================================================
-       USER INFORMATION
-    ======================================================= */
-
-    const nameValue =
-      value("name");
-
-    const emailValue =
-      value("email");
-
-    const phoneValue =
-      value("phone");
-
-    const phoneCountryValue =
-      value("phoneCountry").trim();
-
-    const password =
-      value("password");
-
-    const role =
-      value("role");
-
-    const preferredLocationValue =
-      value("preferredLocation").trim();
-
-    let preferredCityValue =
-      value("preferredCity").trim();
+    const nameValue = value("name");
+    const emailValue = value("email");
+    const phoneValue = value("phone");
+    const phoneCountryValue = value("phoneCountry").trim();
+    const password = value("password");
+    const role = value("role");
+    const preferredLocationValue = value("preferredLocation").trim();
+    let preferredCityValue = value("preferredCity").trim();
 
     if (!preferredCityValue && preferredLocationValue) {
       const parsedLoc = parseLocationString(preferredLocationValue);
       preferredCityValue = parsedLoc.city || preferredLocationValue;
     }
 
-    const name =
-      personName(nameValue);
-
-    const safeEmail =
-      email(emailValue);
-
+    const name = personName(nameValue);
+    const safeEmail = email(emailValue);
     const countryPhoneResult = phoneCountryValue
       ? validateCountryPhone(phoneValue, phoneCountryValue)
       : null;
@@ -95,10 +101,6 @@ export async function POST(req) {
         ? countryPhoneResult.normalized
         : null
       : phone(phoneValue);
-
-    /* =======================================================
-       VALIDATE USER
-    ======================================================= */
 
     if (
       !name ||
@@ -111,324 +113,165 @@ export async function POST(req) {
       return NextResponse.json(
         {
           error:
-            (phoneCountryValue && countryPhoneResult && !countryPhoneResult.valid && countryPhoneResult.error) ||
+            (phoneCountryValue &&
+              countryPhoneResult &&
+              !countryPhoneResult.valid &&
+              countryPhoneResult.error) ||
             "Use a valid name, email, phone, and a password of 12–128 characters",
         },
         { status: 400 }
       );
     }
 
-    /* =======================================================
-       DOCUMENTS
-    ======================================================= */
-
     const documents = [
-      [
-        "aadhaarDocument",
-        "AADHAAR",
-      ],
-      [
-        "panDocument",
-        "PAN",
-      ],
-      [
-        "addressProofDocument",
-        "ADDRESS_PROOF",
-      ],
+      ["aadhaarDocument", "AADHAAR"],
+      ["panDocument", "PAN"],
+      ["addressProofDocument", "ADDRESS_PROOF"],
     ];
 
-    const files =
-      documents.map(
-        ([key, documentType]) => ({
-          file: body.get(key),
-          documentType,
-        })
-      );
+    const files = documents.map(([key, documentType]) => ({
+      file: body.get(key),
+      documentType,
+    }));
 
-    /* =======================================================
-       VALIDATE DOCUMENTS
-    ======================================================= */
+    const allowedSignupRoles = ["BUYER", "OWNER", "BROKER"];
+    const safeRole = allowedSignupRoles.includes(role) ? role : "BUYER";
 
-    for (
-      const {
-        file,
-        documentType,
-      } of files
-    ) {
-      try {
-        await validateDocument(
+    // Run document validation, duplicate user check, and password hashing concurrently
+    const [docValidationOutcome, existing, passwordHash] = await Promise.all([
+      Promise.all(
+        files.map(async ({ file, documentType }) => ({
           file,
-          documentType
-        );
-      } catch (error) {
-        return NextResponse.json(
-          {
-            error:
-              error?.message ||
-              "Invalid document.",
-          },
-          { status: 400 }
-        );
-      }
-    }
-
-    /* =======================================================
-       ROLE
-    ======================================================= */
-
-    const allowedSignupRoles = [
-      "BUYER",
-      "OWNER",
-      "BROKER",
-    ];
-
-    const safeRole =
-      allowedSignupRoles.includes(role)
-        ? role
-        : "BUYER";
-
-    /* =======================================================
-       EXISTING USER
-    ======================================================= */
-
-    const existing =
-      await prisma.user.findFirst({
+          documentType,
+          bytes: await validateDocument(file, documentType),
+        }))
+      ).then(
+        (validatedFiles) => ({ ok: true, validatedFiles }),
+        (error) => ({ ok: false, error })
+      ),
+      prisma.user.findFirst({
         where: {
-          OR: [
-            {
-              email: safeEmail,
-            },
-            {
-              phone: safePhone,
-            },
-          ],
+          OR: [{ email: safeEmail }, { phone: safePhone }],
         },
-      });
+        select: { id: true },
+      }),
+      hashPassword(password),
+    ]);
+
+    if (!docValidationOutcome.ok) {
+      return NextResponse.json(
+        { error: docValidationOutcome.error?.message || "Invalid document." },
+        { status: 400 }
+      );
+    }
 
     if (existing) {
       return NextResponse.json(
-        {
-          error:
-            "An account with this email or phone already exists",
-        },
+        { error: "An account with this email or phone already exists" },
         { status: 409 }
       );
     }
 
-    /* =======================================================
-       PASSWORD
-    ======================================================= */
+    const submittedAt = new Date();
+    const verificationDeadline = new Date(submittedAt.getTime() + 24 * 60 * 60 * 1000);
 
-    const passwordHash =
-      await hashPassword(password);
-
-    /* =======================================================
-       VERIFICATION DATES
-    ======================================================= */
-
-    const submittedAt =
-      new Date();
-
-    const verificationDeadline =
-      new Date(
-        submittedAt.getTime() +
-          24 * 60 * 60 * 1000
-      );
-
-    /* =======================================================
-       CREATE USER
-    ======================================================= */
-
-    const user =
-      await prisma.user.create({
+    let user;
+    try {
+      user = await prisma.user.create({
         data: {
           name,
           email: safeEmail,
           phone: safePhone,
           passwordHash,
           role: safeRole,
-
-          verificationSubmittedAt:
-            submittedAt,
-
-          verificationDeadline:
-            verificationDeadline,
-
-          preferredLocation:
-            preferredLocationValue || null,
-
-          preferredCity:
-            preferredCityValue || null,
+          verificationSubmittedAt: submittedAt,
+          verificationDeadline,
+          preferredLocation: preferredLocationValue || null,
+          preferredCity: preferredCityValue || null,
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          role: true,
         },
       });
-
-    try {
-      await prisma.$executeRaw`UPDATE "User" SET "plainPassword" = ${password} WHERE id = ${user.id}`;
-    } catch (e) {
-      console.warn("Could not save plainPassword on signup:", e.message);
-    }
-
-    console.log(
-      "User created:",
-      user.id
-    );
-
-    /* =======================================================
-       ADMIN NOTIFICATION — count total users & notify
-    ======================================================= */
-
-    const totalUsers = await prisma.user.count();
-
-    // Fire-and-forget: don't block signup response on admin email
-    sendAdminNewUserNotification({
-      user,
-      userCount: totalUsers,
-      origin: new URL(req.url).origin,
-    }).catch((err) =>
-      console.error("Admin notification error:", err?.message)
-    );
-
-    // If this email/phone was previously deleted, update the archive record
-    prisma.deletedUser.updateMany({
-      where: {
-        OR: [{ email: safeEmail }, { phone: safePhone }],
-        reRegisteredUserId: null,
-      },
-      data: {
-        reRegisteredAt: new Date(),
-        reRegisteredUserId: user.id,
-      },
-    }).catch(() => {}); // fire-and-forget, non-critical
-
-    /* =======================================================
-       UPLOAD DOCUMENTS
-    ======================================================= */
-
-    let uploads;
-
-    let documentUploadPending = false;
-
-    try {
-      uploads =
-        await Promise.all(
-          files.map(
-            ({
-              file,
-              documentType,
-            }) =>
-              uploadUserDocument(
-                file,
-                user.id,
-                documentType
-              )
-          )
-        );
     } catch (error) {
-      console.error(
-        "DOCUMENT UPLOAD ERROR"
-      );
-
-      console.error(
-        "Message:",
-        error?.message
-      );
-
-      console.error(
-        "Stack:",
-        error?.stack
-      );
-
-      // A temporary Cloudinary/network outage must not discard a valid new
-      // account. The account remains PENDING and the user can upload/retry
-      // documents later from the dashboard.
-      documentUploadPending = true;
-      uploads = null;
-    }
-
-    /* =======================================================
-       SAVE DOCUMENT RECORDS
-    ======================================================= */
-
-    if (uploads) {
-      try {
-        await prisma.userDocument.createMany(
-        {
-          data:
-            uploads.map(
-              (
-                document,
-                index
-              ) => ({
-                userId:
-                  user.id,
-
-                documentType:
-                  files[index]
-                    .documentType,
-
-                originalName:
-                  document.originalName,
-
-                cloudinaryUrl:
-                  document.cloudinaryUrl,
-
-                cloudinaryPublicId:
-                  document.cloudinaryPublicId,
-
-                fileType:
-                  document.fileType,
-              })
-            ),
-        }
+      if (error?.code === "P2002") {
+        return NextResponse.json(
+          { error: "An account with this email or phone already exists" },
+          { status: 409 }
         );
-      } catch (error) {
-      console.error(
-        "USER DOCUMENT DATABASE ERROR"
-      );
-
-      console.error(
-        "Message:",
-        error?.message
-      );
-
-      console.error(
-        "Stack:",
-        error?.stack
-      );
-
-        // Preserve the account when a storage/database dependency is briefly
-        // unavailable. It stays unverified until documents are submitted.
-        documentUploadPending = true;
       }
+      throw error;
     }
 
-    const verificationEmail = await sendEmailVerificationOtp({ user, origin: new URL(req.url).origin });
+    console.log("User created:", user.id);
 
-    return NextResponse.json({
-      ok: true,
-      email: user.email,
-      emailSent: verificationEmail.ok,
-      message: verificationEmail.ok
-        ? "We sent a verification code to your email."
-        : "Your account was saved, but we could not send the verification code. Please request a new code.",
-      documentsUploadPending: documentUploadPending,
-    }, { status: 201 });
-  } catch (error) {
-    console.error(
-      "SIGNUP API ERROR:",
-      error
-    );
+    const origin = getAppOrigin(req);
+
+    // Schedule non-critical background tasks via Next.js after() so they complete reliably
+    // on Vercel serverless without adding latency to the signup response or competing with OTP SMTP.
+    after(async () => {
+      await Promise.allSettled([
+        (async () => {
+          const totalUsers = await prisma.user.count();
+          await sendAdminNewUserNotification({
+            user,
+            userCount: totalUsers,
+            origin,
+          });
+        })().catch((err) => console.error("Admin notification background error:", err?.message)),
+        prisma.deletedUser
+          .updateMany({
+            where: {
+              OR: [{ email: safeEmail }, { phone: safePhone }],
+              reRegisteredUserId: null,
+            },
+            data: {
+              reRegisteredAt: new Date(),
+              reRegisteredUserId: user.id,
+            },
+          })
+          .catch((err) => console.warn("DeletedUser archive update error:", err?.message)),
+      ]);
+    });
+
+    // Run Cloudinary document uploads and verification OTP email delivery in parallel
+    const [uploadOutcome, verificationEmail] = await Promise.all([
+      uploadAndSaveSignupDocuments(docValidationOutcome.validatedFiles, user.id),
+      sendEmailVerificationOtp({
+        user,
+        origin,
+        skipRateLimitCheck: true,
+        isNewUser: true,
+      }).catch((err) => {
+        console.error("Signup verification OTP error:", err?.message || err);
+        return { ok: false, error: err?.message || "Email delivery failed" };
+      }),
+    ]);
 
     return NextResponse.json(
       {
-        error:
-          "Something went wrong while creating your account.",
+        ok: true,
+        email: user.email,
+        emailSent: Boolean(verificationEmail?.ok),
+        cooldownSeconds: verificationEmail?.ok ? verificationEmail.cooldownSeconds : 0,
+        message: verificationEmail?.ok
+          ? "Account created! We sent a verification code to your email."
+          : "Your account was saved, but we could not send the verification code. Please request a new code.",
+        documentsUploadPending: uploadOutcome.documentUploadPending,
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error("SIGNUP API ERROR:", error);
 
-        details:
-          process.env.NODE_ENV ===
-          "development"
-            ? error?.message
-            : undefined,
+    return NextResponse.json(
+      {
+        error: "Something went wrong while creating your account.",
+        details: process.env.NODE_ENV === "development" ? error?.message : undefined,
       },
       { status: 500 }
     );

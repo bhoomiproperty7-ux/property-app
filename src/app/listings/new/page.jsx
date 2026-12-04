@@ -34,7 +34,6 @@ const initial = {
 export default function NewListingPage() {
   const router = useRouter();
   const pathname = usePathname();
-  const [access, setAccess] = useState(null);
   const [step, setStep] = useState(1);
   const [purpose, setPurpose] = useState("SALE");
   const [form, setForm] = useState(initial);
@@ -53,14 +52,14 @@ export default function NewListingPage() {
     if (authLoading) return;
     if (!user) {
       router.replace(`/login?next=${encodeURIComponent(pathname)}&redirect=${encodeURIComponent(pathname)}`);
-      return;
     }
-    if (user.verificationStatus !== "ACTIVE" && !["AREA_ADMIN", "SUPER_ADMIN"].includes(user.role)) {
-      setAccess("LOCKED");
-      return;
-    }
-    setAccess(true);
   }, [authLoading, user, pathname, router]);
+
+  const access = authLoading || !user
+    ? null
+    : user.verificationStatus !== "ACTIVE" && !["AREA_ADMIN", "SUPER_ADMIN"].includes(user.role)
+    ? "LOCKED"
+    : true;
 
   if (access === "LOCKED") {
     return (

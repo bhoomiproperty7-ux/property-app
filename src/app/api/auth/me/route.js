@@ -29,17 +29,21 @@ export async function GET(req) {
         preferredLocation: true,
         verificationStatus: true,
         verified: true,
+        sessionVersion: true,
         ...(includeSaved
           ? { savedListings: { select: { listingId: true } } }
           : {}),
       },
     });
 
-    if (!user) {
+    if (
+      !user ||
+      (typeof payload.sessionVersion === "number" && user.sessionVersion !== payload.sessionVersion)
+    ) {
       return NextResponse.json({ user: null, savedIds: [] }, { headers });
     }
 
-    const { savedListings, ...safeUser } = user;
+    const { savedListings, sessionVersion: _sessionVersion, ...safeUser } = user;
     const savedIds = Array.isArray(savedListings)
       ? savedListings.map((item) => item.listingId)
       : [];

@@ -165,7 +165,7 @@ export default function YourdreamlandPropertySidebarCards({ price, title, city, 
           </div>
 
           <p className="mt-3.5 text-[11px] text-gray-600 leading-relaxed font-medium">
-            Yourdreamland's legal advisory team inspects government records, Khasra numbers, and development permissions for maximum buyer security.
+            Yourdreamland&apos;s legal advisory team inspects government records, Khasra numbers, and development permissions for maximum buyer security.
           </p>
         </div>
       </div>
@@ -255,7 +255,7 @@ export default function YourdreamlandPropertySidebarCards({ price, title, city, 
         </div>
 
         <p className="mt-3.5 text-[11px] text-gray-600 leading-relaxed font-medium">
-          Yourdreamland's legal advisory team inspects government records, Khasra numbers, and development permissions for maximum buyer security.
+          Yourdreamland&apos;s legal advisory team inspects government records, Khasra numbers, and development permissions for maximum buyer security.
         </p>
       </div>
 

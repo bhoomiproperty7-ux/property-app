@@ -265,7 +265,22 @@ function LoginForm() {
 
       if (!res.ok) {
         if (data.requiresEmailVerification && data.email) {
-          router.replace(`/verify-email?email=${encodeURIComponent(data.email)}`);
+          const params = new URLSearchParams({
+            email: data.email,
+            sent: data.emailSent
+              ? "1"
+              : data.cooldownActive
+              ? "cooldown"
+              : data.rateLimited
+              ? "ratelimited"
+              : "0",
+            source: "login",
+          });
+          const waitSeconds = data.retryAfterSeconds || data.cooldownSeconds;
+          if (waitSeconds) {
+            params.set("cooldown", String(waitSeconds));
+          }
+          router.replace(`/verify-email?${params.toString()}`);
           return;
         }
         setErrors({

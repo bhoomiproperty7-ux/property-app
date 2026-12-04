@@ -33,7 +33,10 @@ export default function AdminFestivalOfferPage() {
   };
 
   useEffect(() => {
-    fetchOffer();
+    const timer = setTimeout(() => {
+      fetchOffer();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleSave = async (e) => {

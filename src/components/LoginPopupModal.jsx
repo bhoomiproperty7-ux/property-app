@@ -42,6 +42,7 @@ export default function LoginPopupModal() {
       user ||
       pathname === "/login" ||
       pathname === "/signup" ||
+      pathname === "/verify-email" ||
       pathname.startsWith("/admin")
     ) {
       return;
@@ -133,6 +134,26 @@ export default function LoginPopupModal() {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
+        if (data.requiresEmailVerification && data.email) {
+          const params = new URLSearchParams({
+            email: data.email,
+            sent: data.emailSent
+              ? "1"
+              : data.cooldownActive
+              ? "cooldown"
+              : data.rateLimited
+              ? "ratelimited"
+              : "0",
+            source: "login",
+          });
+          const waitSeconds = data.retryAfterSeconds || data.cooldownSeconds;
+          if (waitSeconds) {
+            params.set("cooldown", String(waitSeconds));
+          }
+          setIsOpen(false);
+          router.push(`/verify-email?${params.toString()}`);
+          return;
+        }
         setErrors({
           form:
             res.status === 401

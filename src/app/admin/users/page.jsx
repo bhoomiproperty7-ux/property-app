@@ -10,13 +10,11 @@ import {
   ShieldCheck,
   AlertTriangle,
   Eye,
-  EyeOff,
   Ban,
   RotateCcw,
   Search,
   Trash2,
   UserX,
-  Copy,
   Pencil,
 } from "lucide-react";
 
@@ -46,17 +44,6 @@ export default function ManageUsers() {
   const [statusTab, setStatusTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState("asc");
-  // Track which row's password is currently visible (by user id)
-  const [showPasswordId, setShowPasswordId] = useState(null);
-  const [copiedPasswordId, setCopiedPasswordId] = useState(null);
-
-  const copyPassword = (pwd, id) => {
-    if (!pwd) return;
-    navigator.clipboard.writeText(pwd).then(() => {
-      setCopiedPasswordId(id);
-      setTimeout(() => setCopiedPasswordId(null), 2000);
-    });
-  };
 
   const setPasswordPrompt = async (u) => {
     const newPwd = window.prompt(`Set new password for ${u.name || u.email} (min 6 characters):`);
@@ -65,10 +52,10 @@ export default function ManageUsers() {
       alert("Password must be at least 6 characters long.");
       return;
     }
-    await update(u.id, { plainPassword: newPwd.trim() });
+    await update(u.id, { password: newPwd.trim() });
   };
 
-  const loadUsers = () => {
+  useEffect(() => {
     fetch(`/api/admin/users?order=${sortOrder}`)
       .then(async (r) => {
         const data = await r.json().catch(() => ({}));
@@ -79,20 +66,16 @@ export default function ManageUsers() {
         }
         setError("");
         setUsers(data?.users || []);
-        if (selectedUser) {
-          const refreshed = (data?.users || []).find((u) => u.id === selectedUser.id);
-          if (refreshed) setSelectedUser(refreshed);
-        }
+        setSelectedUser((current) => {
+          if (!current) return null;
+          return (data?.users || []).find((u) => u.id === current.id) || current;
+        });
       })
       .catch((err) => {
         console.error("Failed to load users:", err);
         setError(err.message || "Failed to load users");
         setUsers([]);
       });
-  };
-
-  useEffect(() => {
-    loadUsers();
   }, [sortOrder]);
 
   async function update(userId, patch) {
@@ -152,7 +135,7 @@ export default function ManageUsers() {
 
   async function deleteUser(userId, userName) {
     const note = window.prompt(
-      `Delete account for "${userName}"?\nThis will archive their data (email, phone, password hash) so you can view it later.\n\nOptional note for deletion (press OK to skip):`,
+      `Delete account for "${userName}"?\nThis will archive their account details (email, phone, account status) for audit tracking.\n\nOptional note for deletion (press OK to skip):`,
       ""
     );
     if (note === null) return; // user pressed Cancel
@@ -417,49 +400,14 @@ export default function ManageUsers() {
                         <div className="space-y-0.5">
                           <div className="text-slate-800 break-all">{u.email}</div>
                           <div className="text-slate-500">{u.phone}</div>
-                          {/* Original password row with eye toggle */}
+                          {/* Password status + admin reset button (no plaintext or hash exposure) */}
                           <div className="flex items-center gap-1 mt-1 min-w-0">
-                            <span
-                              className={`font-mono text-[10px] select-none truncate max-w-[130px] ${
-                                showPasswordId === u.id ? "text-slate-800 font-semibold" : "text-slate-400"
-                              }`}
-                              title={
-                                showPasswordId === u.id
-                                  ? (u.plainPassword || u.passwordHash || "—")
-                                  : "Original password (click eye to reveal)"
-                              }
-                            >
-                              {showPasswordId === u.id
-                                ? (u.plainPassword || u.passwordHash || "—")
-                                : "••••••••••••"}
+                            <span className="font-mono text-[10px] select-none text-slate-400">
+                              Secured (hashed)
                             </span>
                             <button
                               type="button"
-                              title={showPasswordId === u.id ? "Hide password" : "Show original password"}
-                              onClick={() =>
-                                setShowPasswordId((prev) => (prev === u.id ? null : u.id))
-                              }
-                              className="shrink-0 rounded p-0.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
-                            >
-                              {showPasswordId === u.id ? <EyeOff size={11} /> : <Eye size={11} />}
-                            </button>
-                            {showPasswordId === u.id && (u.plainPassword || u.passwordHash) && (
-                              <button
-                                type="button"
-                                title="Copy password"
-                                onClick={() => copyPassword(u.plainPassword || u.passwordHash, u.id)}
-                                className="shrink-0 rounded p-0.5 text-slate-400 hover:text-emerald-600 hover:bg-slate-100 transition"
-                              >
-                                {copiedPasswordId === u.id ? (
-                                  <Check size={11} className="text-emerald-600" />
-                                ) : (
-                                  <Copy size={11} />
-                                )}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              title="Set or update password"
+                              title="Reset user password"
                               onClick={() => setPasswordPrompt(u)}
                               className="shrink-0 rounded p-0.5 text-slate-300 hover:text-blue-600 hover:bg-slate-100 transition"
                             >

@@ -95,7 +95,7 @@ export default function SCOProjects({ listings = [] }) {
 
             {/* Description */}
             <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-500 sm:text-base">
-              Explore premium Shop-Cum-Office plots in Gurugram's
+              Explore premium Shop-Cum-Office plots in Gurugram&apos;s
               high-growth commercial corridors, ideal for business and
               long-term investment.
             </p>

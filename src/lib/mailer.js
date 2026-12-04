@@ -1,72 +1,123 @@
 import nodemailer from "nodemailer";
 
-let transporter;
+function cleanEnv(value) {
+  return typeof value === "string" ? value.replace(/^["']|["']$/g, "").trim() : "";
+}
 
 function escapeHtml(value) {
   return String(value).replace(
     /[&<>'"]/g,
     (character) =>
-      ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        "'": "&#39;",
-        '"': "&quot;",
-      }[character])
+    ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "'": "&#39;",
+      '"': "&quot;",
+    }[character])
   );
 }
 
 function senderAddress() {
-  const raw = process.env.SMTP_FROM || process.env.SMTP_USER || "yourdreamlandproperty7@gmail.com";
-  const cleaned = raw.replace(/^["']|["']$/g, "").trim();
-  const bracketed = cleaned.match(/<([^>]+)>/);
-  return bracketed ? bracketed[1].trim() : cleaned;
+  const raw = cleanEnv(process.env.SMTP_FROM) || cleanEnv(process.env.SMTP_USER) || "yourdreamlandproperty7@gmail.com";
+  const bracketed = raw.match(/<([^>]+)>/);
+  return bracketed ? bracketed[1].trim() : raw;
 }
 
-export function getTransporter() {
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
-  if (!SMTP_HOST || !SMTP_PORT || !SMTP_USER || !SMTP_PASS) {
+const DEFAULT_APP_URL =
+  cleanEnv(process.env.NEXT_PUBLIC_APP_URL) ||
+  cleanEnv(process.env.NEXT_PUBLIC_SITE_URL) ||
+  "http://localhost:3000";
+
+function resolveSmtpConfig() {
+  const host = cleanEnv(process.env.SMTP_HOST);
+  const user = cleanEnv(process.env.SMTP_USER);
+  const pass = cleanEnv(process.env.SMTP_PASS);
+  const rawPort = Number(cleanEnv(process.env.SMTP_PORT));
+
+  if (!host || !user || !pass) {
     throw new Error("SMTP is not configured in .env");
   }
 
-  const cleanUser = SMTP_USER.replace(/^["']|["']$/g, "").trim();
-  const cleanPass = SMTP_PASS.replace(/^["']|["']$/g, "").trim();
-  const cleanHost = SMTP_HOST.replace(/^["']|["']$/g, "").trim();
-  const portNum = Number(SMTP_PORT);
+  const isGmail = host.includes("gmail") || user.includes("gmail.com");
+  const port = Number.isFinite(rawPort) && rawPort > 0 ? rawPort : isGmail ? 465 : 587;
+  const secure = port === 465;
 
-  // Return existing transporter if alive
-  if (transporter) return transporter;
+  return {
+    host,
+    port,
+    secure,
+    user,
+    pass,
+    isGmail,
+  };
+}
 
-  const isGmail = cleanHost.includes("gmail") || cleanUser.includes("gmail.com");
+export function createTransporter() {
+  const cfg = resolveSmtpConfig();
 
-  if (isGmail) {
-    transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: {
-        user: cleanUser,
-        pass: cleanPass,
-      },
-      connectionTimeout: 15000,
-      greetingTimeout: 15000,
-      socketTimeout: 20000,
-    });
-  } else {
-    transporter = nodemailer.createTransport({
-      host: cleanHost,
-      port: portNum,
-      secure: portNum === 465,
-      auth: {
-        user: cleanUser,
-        pass: cleanPass,
-      },
-      tls: { rejectUnauthorized: false },
-      connectionTimeout: 15000,
-      greetingTimeout: 15000,
-      socketTimeout: 20000,
-    });
+  // Disable connection pooling in serverless environments: frozen Lambda/Vercel
+  // microVMs drop idle TCP sockets across invocations and pooled connections
+  // risk hitting Gmail's per-account concurrent connection ceiling.
+  return nodemailer.createTransport({
+    host: cfg.host,
+    port: cfg.port,
+    secure: cfg.secure,
+    requireTLS: !cfg.secure,
+    auth: {
+      user: cfg.user,
+      pass: cfg.pass,
+    },
+    pool: false,
+    // Prefer IPv4 to avoid slow AAAA DNS fallback delays in Node/serverless
+    family: 4,
+    // Bounded timeouts so transient SMTP hangs never exhaust serverless function budgets
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000,
+    tls: {
+      minVersion: "TLSv1.2",
+      servername: cfg.host,
+    },
+  });
+}
+
+function isRetryableSmtpError(error) {
+  const code = error?.code;
+  if (code === "EAUTH") return false;
+  if (["ECONNECTION", "ETIMEDOUT", "ESOCKET", "ECONNRESET", "EPIPE"].includes(code)) {
+    return true;
   }
+  const msg = error?.message || "";
+  return /socket|closed|timeout|greeting|connection/i.test(msg);
+}
 
-  return transporter;
+async function deliverMail(mailOptions, recipientLabel) {
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const t = createTransporter();
+    try {
+      const info = await t.sendMail(mailOptions);
+      console.log(`Email sent successfully to ${recipientLabel} (Message ID: ${info.messageId})`);
+      return { ok: true, messageId: info.messageId };
+    } catch (error) {
+      const retry = attempt === 1 && isRetryableSmtpError(error);
+      console.error(
+        `Email delivery failed to ${recipientLabel} (attempt ${attempt}):`,
+        error?.code || "",
+        error?.message || error
+      );
+      if (!retry) {
+        return { ok: false, error: error?.message || "Email delivery failed", code: error?.code };
+      }
+    } finally {
+      try {
+        t.close();
+      } catch {
+        // ignore close errors
+      }
+    }
+  }
+  return { ok: false, error: "Email delivery failed" };
 }
 
 export async function sendEmail({ to, subject, heading, message, action }) {
@@ -79,23 +130,21 @@ export async function sendEmail({ to, subject, heading, message, action }) {
   const formattedMessage = escapeHtml(message).replace(/\n/g, "<br/>");
   const actionHtml = action
     ? `<p style="margin-top:24px"><a href="${escapeHtml(
-        action.url
-      )}" style="display:inline-block;background:#c41920;color:#ffffff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:14px;box-shadow:0 4px 12px rgba(196,25,32,0.25)">${escapeHtml(
-        action.label
-      )}</a></p>`
+      action.url
+    )}" style="display:inline-block;background:#c41920;color:#ffffff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:14px;box-shadow:0 4px 12px rgba(196,25,32,0.25)">${escapeHtml(
+      action.label
+    )}</a></p>`
     : "";
 
   const fromEmail = senderAddress();
 
-  try {
-    const t = getTransporter();
-    const info = await t.sendMail({
+  return deliverMail(
+    {
       from: { name: "Yourdreamland Real Estate", address: fromEmail },
       to,
       subject,
-      text: `${heading}\n\n${message}${
-        action ? `\n\n${action.label}: ${action.url}` : ""
-      }`,
+      text: `${heading}\n\n${message}${action ? `\n\n${action.label}: ${action.url}` : ""
+        }`,
       html: `
         <main style="max-width:560px;margin:auto;padding:32px;font-family:Arial,sans-serif;color:#180e0f;background:#fff9f9;border:1px solid #fecdd3;border-radius:20px">
           <div style="display:inline-block;background:#c41920;color:#ffffff;font-size:18px;font-weight:bold;padding:8px 14px;border-radius:10px;margin-bottom:16px">₹ YOURDREAMLAND</div>
@@ -107,16 +156,9 @@ export async function sendEmail({ to, subject, heading, message, action }) {
           </div>
         </main>
       `,
-    });
-
-    console.log(`Email sent successfully to ${to} (Message ID: ${info.messageId})`);
-    return { ok: true, messageId: info.messageId };
-  } catch (error) {
-    console.error(`Email delivery failed to ${to}:`, error?.message || error);
-    // Invalidate cached transporter on failure so next attempt gets a fresh connection
-    transporter = null;
-    return { ok: false, error: error?.message || "Email delivery failed" };
-  }
+    },
+    to
+  );
 }
 
 export async function notifyEmail(payload) {
@@ -133,7 +175,7 @@ export async function notifyEmail(payload) {
  * @param {{ user: object, userCount: number, origin: string }} params
  */
 export async function sendAdminNewUserNotification({ user, userCount, origin }) {
-  const adminEmail = process.env.ADMIN_EMAIL;
+  const adminEmail = cleanEnv(process.env.ADMIN_EMAIL);
   if (!adminEmail) {
     console.warn("ADMIN_EMAIL not set – skipping admin new-user notification.");
     return { skipped: true };
@@ -146,11 +188,10 @@ export async function sendAdminNewUserNotification({ user, userCount, origin }) 
   };
 
   const roleLabel = { BUYER: "Buyer", OWNER: "Owner", BROKER: "Broker" }[user.role] || user.role;
+  const fromEmail = senderAddress();
 
-  try {
-    const t = getTransporter();
-    const fromEmail = senderAddress();
-    const info = await t.sendMail({
+  return deliverMail(
+    {
       from: { name: "Yourdreamland Real Estate", address: fromEmail },
       to: adminEmail,
       subject: `🎉 New User #${userCount} Registered – ${user.name}`,
@@ -206,13 +247,9 @@ export async function sendAdminNewUserNotification({ user, userCount, origin }) 
           </div>
         </main>
       `,
-    });
-    console.log(`Admin new-user notification sent (User #${userCount} – ${user.email}), msgId: ${info.messageId}`);
-    return { ok: true };
-  } catch (error) {
-    console.error("Admin new-user notification failed:", error?.message || error);
-    return { ok: false, error: error?.message };
-  }
+    },
+    `${adminEmail} (Admin New User #${userCount})`
+  );
 }
 
 const DOC_NAMES = {
@@ -230,7 +267,7 @@ const DOC_NAMES = {
  */
 export async function sendAccountVerifiedEmail({ user, origin }) {
   if (!user?.email) return { skipped: true };
-  const appOrigin = origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appOrigin = origin || DEFAULT_APP_URL;
   return notifyEmail({
     to: user.email,
     subject: "🎉 Congratulations! Your Yourdreamland Account is Verified by Admin",
@@ -248,7 +285,7 @@ export async function sendAccountVerifiedEmail({ user, origin }) {
  */
 export async function sendAccountRejectedEmail({ user, reason, origin }) {
   if (!user?.email) return { skipped: true };
-  const appOrigin = origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appOrigin = origin || DEFAULT_APP_URL;
   const formattedReason = reason ? `\n\nReason given by admin:\n"${reason}"` : "";
   return notifyEmail({
     to: user.email,
@@ -267,7 +304,7 @@ export async function sendAccountRejectedEmail({ user, reason, origin }) {
  */
 export async function sendDocumentVerifiedEmail({ user, documentType, allVerified, origin }) {
   if (!user?.email) return { skipped: true };
-  const appOrigin = origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appOrigin = origin || DEFAULT_APP_URL;
   const docName = DOC_NAMES[documentType] || documentType || "Identity Document";
   const allActiveNote = allVerified
     ? "\n\n🎉 All required verification documents have now been approved! Your Yourdreamland account is now ACTIVE and fully verified."
@@ -290,7 +327,7 @@ export async function sendDocumentVerifiedEmail({ user, documentType, allVerifie
  */
 export async function sendDocumentRejectedEmail({ user, documentType, reason, origin }) {
   if (!user?.email) return { skipped: true };
-  const appOrigin = origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appOrigin = origin || DEFAULT_APP_URL;
   const docName = DOC_NAMES[documentType] || documentType || "Identity Document";
   const formattedReason = reason ? `\n\nReason for rejection:\n"${reason}"` : "";
 
@@ -311,7 +348,7 @@ export async function sendDocumentRejectedEmail({ user, documentType, reason, or
  */
 export async function sendPropertyStatusEmail({ owner, listing, status, reason, origin }) {
   if (!owner?.email) return { skipped: true };
-  const appOrigin = origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appOrigin = origin || DEFAULT_APP_URL;
   const title = listing?.title || "Your Property Listing";
   const location = [listing?.area, listing?.city].filter(Boolean).join(", ");
 
@@ -350,7 +387,7 @@ export async function sendPropertyStatusEmail({ owner, listing, status, reason, 
  */
 export async function sendAccountDeletedEmail({ user, note, origin }) {
   if (!user?.email) return { skipped: true };
-  const appOrigin = origin || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appOrigin = origin || DEFAULT_APP_URL;
   const formattedNote = note ? `\n\nAdmin note: "${note}"` : "";
   return notifyEmail({
     to: user.email,
@@ -363,4 +400,3 @@ export async function sendAccountDeletedEmail({ user, note, origin }) {
     },
   });
 }
-

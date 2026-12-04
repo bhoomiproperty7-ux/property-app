@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/serverAuth";
 import { ROLES, text } from "@/lib/validation";
 import { notifyEmail, sendAccountVerifiedEmail, sendAccountRejectedEmail } from "@/lib/mailer";
+import { getAppOrigin } from "@/lib/emailVerification";
 import { hashPassword } from "@/lib/auth";
 import { invalidateListingsCache } from "@/lib/cacheInvalidation";
 
@@ -11,7 +12,6 @@ const safeUser = {
   name: true,
   email: true,
   phone: true,
-  passwordHash: true,
   role: true,
   adminArea: true,
   verified: true,
@@ -43,23 +43,7 @@ export async function GET(req) {
     const order = searchParams.get("order") === "desc" ? "desc" : "asc";
     const users = await prisma.user.findMany({ select: safeUser, orderBy: { createdAt: order }, take: 500 });
 
-    // Safely query plainPassword directly from database to avoid any Prisma Client cache conflicts
-    let plainMap = new Map();
-    try {
-      const rawRows = await prisma.$queryRaw`SELECT id, "plainPassword" FROM "User"`;
-      for (const row of rawRows) {
-        if (row.id) plainMap.set(row.id, row.plainPassword);
-      }
-    } catch (e) {
-      console.warn("Could not query plain passwords:", e.message);
-    }
-
-    const usersWithPlain = users.map((u) => ({
-      ...u,
-      plainPassword: plainMap.get(u.id) || null,
-    }));
-
-    return NextResponse.json({ users: usersWithPlain });
+    return NextResponse.json({ users });
   } catch (error) {
     console.error("ADMIN USERS GET ERROR:", error);
     return NextResponse.json({ error: error.message || "Failed to fetch users" }, { status: 500 });
@@ -81,15 +65,22 @@ export async function PATCH(req) {
   const data = {};
   if (body.role) data.role = body.role;
   if (body.adminArea !== undefined) data.adminArea = body.role === "AREA_ADMIN" || target.role === "AREA_ADMIN" ? text(body.adminArea, { min: 2, max: 80 }) : null;
-  let requestedPlainPassword = null;
-  if (body.plainPassword && typeof body.plainPassword === "string" && body.plainPassword.trim().length >= 6) {
-    const pwd = body.plainPassword.trim();
-    requestedPlainPassword = pwd;
-    data.passwordHash = await hashPassword(pwd);
+  const requestedPassword =
+    typeof body.password === "string"
+      ? body.password.trim()
+      : typeof body.newPassword === "string"
+      ? body.newPassword.trim()
+      : "";
+  if (requestedPassword) {
+    if (requestedPassword.length < 6 || requestedPassword.length > 128) {
+      return NextResponse.json({ error: "Password must be 6–128 characters" }, { status: 400 });
+    }
+    data.passwordHash = await hashPassword(requestedPassword);
+    data.sessionVersion = { increment: 1 };
   }
-  
+
   if (body.action === "RESEND_VERIFICATION_EMAIL") {
-    const origin = req.headers.get("origin") || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3001";
+    const origin = getAppOrigin(req);
     const emailResult = await notifyEmail({
       to: target.email,
       subject: "🎉 Your Yourdreamland Account is Verified by Admin - Start Posting Properties!",
@@ -161,18 +152,8 @@ export async function PATCH(req) {
       }
     }
   }
-  if (!Object.keys(data).length && !requestedPlainPassword) return NextResponse.json({ error: "No changes supplied" }, { status: 400 });
-  const user = Object.keys(data).length
-    ? await prisma.user.update({ where: { id: target.id }, data: { ...data }, select: safeUser })
-    : await prisma.user.findUnique({ where: { id: target.id }, select: safeUser });
-
-  if (requestedPlainPassword) {
-    try {
-      await prisma.$executeRaw`UPDATE "User" SET "plainPassword" = ${requestedPlainPassword} WHERE id = ${target.id}`;
-    } catch (e) {
-      console.warn("Could not set plainPassword:", e.message);
-    }
-  }
+  if (!Object.keys(data).length) return NextResponse.json({ error: "No changes supplied" }, { status: 400 });
+  const user = await prisma.user.update({ where: { id: target.id }, data: { ...data }, select: safeUser });
 
   await prisma.adminAudit.create({ data: { adminId: auth.user.id, action: data.verificationStatus === "REJECTED" ? "USER_REJECTED" : "USER_UPDATED", targetType: "USER", targetId: target.id, metadata: { changedFields: Object.keys(data), previousRole: target.role, nextRole: user.role, verified: user.verified, verificationStatus: user.verificationStatus, rejectionReason: data.rejectionReason || null } } });
   if (data.verified !== undefined) {
@@ -181,7 +162,7 @@ export async function PATCH(req) {
 
   // Send email to user's Gmail on Account Verification or Rejection
   let emailSent = false;
-  const origin = req.headers.get("origin") || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const origin = getAppOrigin(req);
 
   if (data.verificationStatus === "ACTIVE" || body.verified === true) {
     const emailResult = await sendAccountVerifiedEmail({
@@ -198,13 +179,5 @@ export async function PATCH(req) {
     emailSent = Boolean(emailResult?.ok);
   }
 
-  let finalPlain = requestedPlainPassword;
-  if (!finalPlain) {
-    try {
-      const rawUser = await prisma.$queryRaw`SELECT "plainPassword" FROM "User" WHERE id = ${target.id} LIMIT 1`;
-      if (rawUser?.[0]) finalPlain = rawUser[0].plainPassword;
-    } catch {}
-  }
-
-  return NextResponse.json({ user: { ...user, plainPassword: finalPlain }, emailSent });
+  return NextResponse.json({ user, emailSent });
 }

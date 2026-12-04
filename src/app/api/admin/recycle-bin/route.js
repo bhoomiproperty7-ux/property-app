@@ -57,7 +57,6 @@ export async function GET(req) {
             phone: u.phone,
             role: u.role,
             verificationStatus: u.verificationStatus,
-            plainPassword: u.plainPassword,
             reRegisteredAt: u.reRegisteredAt,
           },
         }));

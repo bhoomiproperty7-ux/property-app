@@ -75,7 +75,7 @@ export default function ContactUsPage() {
       <section className="bg-[#111111] px-5 py-16 text-white sm:px-8">
         <div className="mx-auto max-w-6xl">
           <p className="inline-block rounded-full bg-[#c41920]/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#ff4d4f]">
-            We're Here For You
+            We&apos;re Here For You
           </p>
           <h1 className="mt-3 font-display text-4xl sm:text-5xl font-bold">Contact Our Property Advisors</h1>
           <p className="mt-4 max-w-2xl text-base text-white/70">

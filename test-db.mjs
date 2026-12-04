@@ -11,7 +11,7 @@ async function main() {
   } catch (e) {
     console.error('FAIL:', e.message);
   } finally {
-    await prisma.();
+    await prisma.$disconnect();
   }
 }
 main();

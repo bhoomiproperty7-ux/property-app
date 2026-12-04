@@ -14,8 +14,8 @@ import SaveListingButton from "@/components/SaveListingButton";
 import { useRotatingCitySection } from "@/hooks/useRotatingCitySection";
 
 export default function BrandedResidences({ groupedData = {}, listings = [] }) {
-  const [clientData, setClientData] = useState(() => {
-    if (Object.keys(groupedData || {}).length > 0) return groupedData;
+  const hasGroupedProp = Object.keys(groupedData || {}).length > 0;
+  const [fetchedData, setFetchedData] = useState(() => {
     const grp = {};
     (listings || []).forEach((l) => {
       const c = l.city?.trim();
@@ -28,19 +28,22 @@ export default function BrandedResidences({ groupedData = {}, listings = [] }) {
   });
 
   useEffect(() => {
-    if (Object.keys(groupedData || {}).length > 0) {
-      setClientData(groupedData);
-    } else {
-      fetch("/api/homepage/rotating-sections")
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (data?.branded && Object.keys(data.branded).length > 0) {
-            setClientData(data.branded);
-          }
-        })
-        .catch(() => {});
-    }
-  }, [groupedData]);
+    if (hasGroupedProp) return undefined;
+    let active = true;
+    fetch("/api/homepage/rotating-sections")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.branded && Object.keys(data.branded).length > 0) {
+          setFetchedData(data.branded);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [hasGroupedProp]);
+
+  const clientData = hasGroupedProp ? groupedData : fetchedData;
 
   const {
     activeCity,

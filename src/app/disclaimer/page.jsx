@@ -41,7 +41,7 @@ export default function DisclaimerPage() {
           <div>
             <h2 className="text-xl font-bold text-[#180e0f] mb-3">2. RERA Compliance & Developer Representations</h2>
             <p>
-              Project specifications, amenities, handover dates, and promotional visuals displayed for under-construction projects are sourced directly from registered developers or their authorized RERA filings. Prospective buyers are advised to cross-verify the project's sanction plans and official RERA registration on the respective state RERA portal (such as HRERA, UP RERA, Delhi RERA).
+              Project specifications, amenities, handover dates, and promotional visuals displayed for under-construction projects are sourced directly from registered developers or their authorized RERA filings. Prospective buyers are advised to cross-verify the project&apos;s sanction plans and official RERA registration on the respective state RERA portal (such as HRERA, UP RERA, Delhi RERA).
             </p>
           </div>
 

@@ -15,49 +15,54 @@ export async function POST(req) {
     if (!rawToken || !newPassword) {
       return NextResponse.json({ error: "Token and new password are required." }, { status: 400 });
     }
-    if (newPassword.length < 6) {
-      return NextResponse.json({ error: "Password must be at least 6 characters." }, { status: 400 });
+    if (newPassword.length < 6 || newPassword.length > 128) {
+      return NextResponse.json({ error: "Password must be 6–128 characters." }, { status: 400 });
     }
 
     const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
-
-    const resetRecord = await prisma.passwordResetToken.findFirst({
-      where: {
-        tokenHash,
-        expiresAt: { gt: new Date() },
-        usedAt: null,
-      },
-      include: { user: true },
-    });
-
-    if (!resetRecord) {
-      return NextResponse.json(
-        { error: "This reset link is invalid or has expired. Please request a new one." },
-        { status: 400 }
-      );
-    }
-
+    const now = new Date();
     const passwordHash = await hashPassword(newPassword);
 
-    // Update password and mark token as used + increment sessionVersion to log out existing sessions
-    await prisma.$transaction([
-      prisma.user.update({
+    // Atomically consume the reset token, update password, and revoke existing sessions
+    const consumed = await prisma.$transaction(async (tx) => {
+      const resetRecord = await tx.passwordResetToken.findFirst({
+        where: {
+          tokenHash,
+          expiresAt: { gt: now },
+          usedAt: null,
+        },
+        select: { id: true, userId: true },
+      });
+
+      if (!resetRecord) return false;
+
+      const updatedToken = await tx.passwordResetToken.updateMany({
+        where: {
+          id: resetRecord.id,
+          usedAt: null,
+          expiresAt: { gt: now },
+        },
+        data: { usedAt: now },
+      });
+
+      if (updatedToken.count !== 1) return false;
+
+      await tx.user.update({
         where: { id: resetRecord.userId },
         data: {
           passwordHash,
           sessionVersion: { increment: 1 },
         },
-      }),
-      prisma.passwordResetToken.update({
-        where: { id: resetRecord.id },
-        data: { usedAt: new Date() },
-      }),
-    ]);
+      });
 
-    try {
-      await prisma.$executeRaw`UPDATE "User" SET "plainPassword" = ${newPassword} WHERE id = ${resetRecord.userId}`;
-    } catch (e) {
-      console.warn("Could not save plainPassword on reset:", e.message);
+      return true;
+    });
+
+    if (!consumed) {
+      return NextResponse.json(
+        { error: "This reset link is invalid or has expired. Please request a new one." },
+        { status: 400 }
+      );
     }
 
     return NextResponse.json({ message: "Password reset successfully. You can now log in." });

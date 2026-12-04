@@ -92,7 +92,6 @@ model User {
   email         String    @unique
   phone         String    @unique
   passwordHash  String
-  plainPassword String?
   aadhaarDocumentUrl String?
   panDocumentUrl     String?
   voterIdDocumentUrl String?
@@ -400,14 +399,17 @@ model PasswordResetToken {
 }
 
 model EmailVerificationToken {
-  id        String   @id @default(cuid())
-  tokenHash String   @unique
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime @default(now())
+  id            String    @id @default(cuid())
+  tokenHash     String
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt     DateTime
+  usedAt        DateTime?
+  invalidatedAt DateTime?
+  attempts      Int       @default(0)
+  createdAt     DateTime  @default(now())
   @@index([userId, expiresAt])
+  @@index([userId, createdAt])
 }
 
 // Archived user data saved when admin soft-deletes an account.
@@ -418,8 +420,7 @@ model DeletedUser {
   name            String
   email           String
   phone           String
-  passwordHash    String   // stored for admin reference only
-  plainPassword   String?  // stored for admin reference only
+  passwordHash    String   // stored for internal archive integrity only
   role            String
   verificationStatus String
   deletedAt       DateTime @default(now())

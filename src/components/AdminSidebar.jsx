@@ -66,19 +66,24 @@ export default function AdminSidebar({ userRole: initialRole }) {
 
   // When admin navigates to /admin/users or /admin/inquiries, mark as seen
   useEffect(() => {
-    if (!pathname) return;
+    if (!pathname) return undefined;
 
+    const resetPatch = {};
     if (pathname.startsWith("/admin/users") && !pathname.startsWith("/admin/users/delete")) {
-      const now = new Date().toISOString();
-      localStorage.setItem("yourdreamland_admin_seen_users_at", now);
-      setCounts((prev) => ({ ...prev, newUsers: 0 }));
+      localStorage.setItem("yourdreamland_admin_seen_users_at", new Date().toISOString());
+      resetPatch.newUsers = 0;
     }
 
     if (pathname.startsWith("/admin/inquiries")) {
-      const now = new Date().toISOString();
-      localStorage.setItem("yourdreamland_admin_seen_inquiries_at", now);
-      setCounts((prev) => ({ ...prev, newInquiries: 0 }));
+      localStorage.setItem("yourdreamland_admin_seen_inquiries_at", new Date().toISOString());
+      resetPatch.newInquiries = 0;
     }
+
+    if (Object.keys(resetPatch).length === 0) return undefined;
+    const timer = setTimeout(() => {
+      setCounts((prev) => ({ ...prev, ...resetPatch }));
+    }, 0);
+    return () => clearTimeout(timer);
   }, [pathname]);
 
   // Initial fetch and 15s auto-polling for real-time live notification updates

@@ -247,11 +247,29 @@ export default function SignupPage() {
         return;
       }
 
-      // A 201 response is the only success path. New users sign in through the
-      // normal login page; signup no longer creates an implicit session.
-      setSuccess(data.message || "Account created successfully. Redirecting to login…");
-      await new Promise((resolve) => setTimeout(resolve, 700));
-      router.replace(`/verify-email?email=${encodeURIComponent(data.email || form.email)}&sent=${data.emailSent === false ? "0" : "1"}`);
+      // A 201 response is the only success path. New users verify their email
+      // and then sign in through the normal login page.
+      const targetEmail = data.email || form.email;
+      const params = new URLSearchParams({
+        email: targetEmail,
+        sent: data.emailSent === true ? "1" : "0",
+        source: "signup",
+      });
+      if (data.emailSent === true && data.cooldownSeconds) {
+        params.set("cooldown", String(data.cooldownSeconds));
+      }
+
+      if (data.emailSent === true) {
+        setSuccess(data.message || "Account created! We sent a verification code to your email.");
+      } else {
+        setErrors({
+          form:
+            data.message ||
+            "Your account was created, but we could not send the verification email. Please request a new code on the next page.",
+        });
+      }
+      await new Promise((resolve) => setTimeout(resolve, data.emailSent === true ? 700 : 1200));
+      router.replace(`/verify-email?${params.toString()}`);
       router.refresh();
     } catch (error) {
       console.error("Signup error:", error);

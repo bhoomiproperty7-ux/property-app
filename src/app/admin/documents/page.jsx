@@ -23,7 +23,12 @@ export default function DocumentsPage() {
       })
       .catch((reason) => setError(reason.message));
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      load();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
   async function update(id, status) {
     const reason = status === "REJECTED" ? window.prompt("Please enter a rejection reason:", "Please upload a clearer copy of this document.") : undefined;
     if (status === "REJECTED" && !reason?.trim()) return;

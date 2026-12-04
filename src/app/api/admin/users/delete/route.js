@@ -15,6 +15,20 @@ export async function GET(req) {
     const deletedUsers = await prisma.deletedUser.findMany({
       orderBy: { deletedAt: "desc" },
       take: 200,
+      select: {
+        id: true,
+        originalUserId: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        verificationStatus: true,
+        deletedAt: true,
+        deletedBy: true,
+        note: true,
+        reRegisteredAt: true,
+        reRegisteredUserId: true,
+      },
     });
 
     // Enrich with admin info
@@ -80,7 +94,6 @@ export async function DELETE(req) {
       email: true,
       phone: true,
       passwordHash: true,
-      plainPassword: true,
       role: true,
       verificationStatus: true,
     },
@@ -88,7 +101,7 @@ export async function DELETE(req) {
 
   if (!target) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-  // 1. Upsert into DeletedUser archive (preserves all user details + password hash + plain password)
+  // 1. Upsert into DeletedUser archive (preserves user details + password hash without plaintext)
   await prisma.deletedUser.upsert({
     where: { originalUserId: target.id },
     update: {
@@ -96,7 +109,6 @@ export async function DELETE(req) {
       email: target.email,
       phone: target.phone,
       passwordHash: target.passwordHash,
-      plainPassword: target.plainPassword,
       role: target.role,
       verificationStatus: target.verificationStatus,
       deletedAt: new Date(),
@@ -111,7 +123,6 @@ export async function DELETE(req) {
       email: target.email,
       phone: target.phone,
       passwordHash: target.passwordHash,
-      plainPassword: target.plainPassword,
       role: target.role,
       verificationStatus: target.verificationStatus,
       deletedBy: auth.user.id,

@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 
-// Reuse a single Prisma instance across hot reloads in dev
+// Reuse a single Prisma instance across hot reloads in dev and warm serverless containers in prod
 const globalForPrisma = globalThis;
 
 function connectionUrl() {
@@ -23,4 +23,4 @@ export const prisma =
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
   });
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+globalForPrisma.prisma = prisma;

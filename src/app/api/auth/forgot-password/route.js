@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/mailer";
+import { getAppOrigin } from "@/lib/emailVerification";
 import crypto from "crypto";
 
 export const runtime = "nodejs";
@@ -30,7 +31,7 @@ export async function POST(req) {
         data: { userId: user.id, tokenHash, expiresAt },
       });
 
-      const origin = req.headers.get("origin") || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+      const origin = getAppOrigin(req);
       const resetUrl = `${origin}/reset-password?token=${rawToken}`;
 
       await sendEmail({

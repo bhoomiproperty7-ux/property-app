@@ -176,7 +176,7 @@ export default function AdminInquiriesPage() {
           </tbody>
         </table>
         {!data.inquiries.length && query && (
-          <p className="p-6 text-center text-sm text-gray-400">No results for "{query}".</p>
+          <p className="p-6 text-center text-sm text-gray-400">No results for &ldquo;{query}&rdquo;.</p>
         )}
       </div>
 

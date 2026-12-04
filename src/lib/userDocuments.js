@@ -157,16 +157,19 @@ function cloudinaryConfig() {
 export async function uploadUserDocument(
   file,
   userId,
-  documentType
+  documentType,
+  options = {}
 ) {
   /* -------------------------------------------------------
-     Validate
+     Validate (reuse pre-validated bytes when provided)
   ------------------------------------------------------- */
 
-  await validateDocument(
-    file,
-    documentType
-  );
+  const bytes =
+    options?.validatedBytes ||
+    (await validateDocument(
+      file,
+      documentType
+    ));
 
   /* -------------------------------------------------------
      Cloudinary credentials
@@ -221,7 +224,10 @@ export async function uploadUserDocument(
 
   const payload = new FormData();
 
-  payload.append("file", file);
+  const uploadFile = options?.validatedBytes
+    ? new Blob([bytes], { type: file.type })
+    : file;
+  payload.append("file", uploadFile, file.name);
   payload.append("api_key", apiKey);
   payload.append(
     "timestamp",
@@ -254,6 +260,7 @@ export async function uploadUserDocument(
       {
         method: "POST",
         body: payload,
+        signal: AbortSignal.timeout(15000),
       }
     );
   } catch (error) {
@@ -352,5 +359,47 @@ export async function uploadUserDocument(
 
     originalName:
       file.name,
+
+    format:
+      result.format || null,
+
+    resourceType:
+      result.resource_type || null,
+
+    size:
+      bytes.length,
   };
+}
+
+export async function destroyUserDocument(publicId, resourceType = "image") {
+  if (!publicId) return false;
+  try {
+    const { cloudName, apiKey, apiSecret } = cloudinaryConfig();
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signatureBase = `public_id=${publicId}&timestamp=${timestamp}`;
+    const signature = crypto
+      .createHash("sha1")
+      .update(`${signatureBase}${apiSecret}`)
+      .digest("hex");
+
+    const payload = new FormData();
+    payload.append("public_id", publicId);
+    payload.append("api_key", apiKey);
+    payload.append("timestamp", String(timestamp));
+    payload.append("signature", signature);
+
+    const typeSegment = resourceType === "raw" ? "raw" : "image";
+    const response = await fetch(
+      `https://api.cloudinary.com/v1_1/${cloudName}/${typeSegment}/destroy`,
+      {
+        method: "POST",
+        body: payload,
+        signal: AbortSignal.timeout(8000),
+      }
+    );
+    return response.ok;
+  } catch (error) {
+    console.warn("Cloudinary cleanup warning:", error?.message || error);
+    return false;
+  }
 }

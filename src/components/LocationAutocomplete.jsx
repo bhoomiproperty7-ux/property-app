@@ -15,14 +15,16 @@ export default function LocationAutocomplete({
   name = "preferredLocation",
 }) {
   const [query, setQuery] = useState(value || "");
+  const [prevPropValue, setPrevPropValue] = useState(value || "");
   const [suggestions, setSuggestions] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const containerRef = useRef(null);
 
-  useEffect(() => {
+  if ((value || "") !== prevPropValue) {
+    setPrevPropValue(value || "");
     setQuery(value || "");
-  }, [value]);
+  }
 
   useEffect(() => {
     function handleClickOutside(event) {

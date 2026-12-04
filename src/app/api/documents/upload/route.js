@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/serverAuth";
-import { uploadUserDocument, validateDocument } from "@/lib/userDocuments";
+import { destroyUserDocument, uploadUserDocument, validateDocument } from "@/lib/userDocuments";
 
 export async function POST(request) {
   const auth = await requireUser();
@@ -11,15 +11,22 @@ export async function POST(request) {
   const documentType = String(body?.get("documentType") || "").trim();
   if (!file) return NextResponse.json({ error: "Please select a document" }, { status: 400 });
   if (!documentType) return NextResponse.json({ error: "Please select a document type" }, { status: 400 });
+  let upload = null;
   try {
     // Validate before any external request. The authenticated user ID is always
     // derived from the verified cookie, never accepted from the client.
-    await validateDocument(file, documentType);
-    const upload = await uploadUserDocument(file, auth.user.id, documentType);
-    const document = await prisma.userDocument.create({ data: { ...upload, userId: auth.user.id, documentType } });
-    await prisma.user.update({ where: { id: auth.user.id }, data: { verificationStatus: "PENDING", verified: false, verifiedAt: null } });
+    const validatedBytes = await validateDocument(file, documentType);
+    upload = await uploadUserDocument(file, auth.user.id, documentType, { validatedBytes });
+    const document = await prisma.$transaction(async (tx) => {
+      const created = await tx.userDocument.create({ data: { ...upload, userId: auth.user.id, documentType } });
+      await tx.user.update({ where: { id: auth.user.id }, data: { verificationStatus: "PENDING", verified: false, verifiedAt: null } });
+      return created;
+    });
     return NextResponse.json({ success: true, message: "Document uploaded successfully", document }, { status: 201 });
   } catch (error) {
+    if (upload?.cloudinaryPublicId) {
+      await destroyUserDocument(upload.cloudinaryPublicId, upload.resourceType);
+    }
     const message = error instanceof Error ? error.message : "";
     const validationErrors = [
       "Please select a document.",

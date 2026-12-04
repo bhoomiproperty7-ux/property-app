@@ -27,7 +27,7 @@ export default function PrivacyPolicyPage() {
           <div>
             <h2 className="text-xl font-bold text-[#180e0f] mb-3">1. Introduction</h2>
             <p>
-              Welcome to Yourdreamland Real Estate (operated under Kaushraj Global LLP, "we", "our", or "us"). We value your privacy and are committed to safeguarding personal information collected via our website, mobile interface, and property discovery services.
+              Welcome to Yourdreamland Real Estate (operated under Kaushraj Global LLP, &ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;). We value your privacy and are committed to safeguarding personal information collected via our website, mobile interface, and property discovery services.
             </p>
           </div>
 

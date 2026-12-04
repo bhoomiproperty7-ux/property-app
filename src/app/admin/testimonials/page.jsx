@@ -52,7 +52,10 @@ export default function AdminTestimonialsPage() {
   };
 
   useEffect(() => {
-    loadTestimonials();
+    const timer = setTimeout(() => {
+      loadTestimonials();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const openAddModal = () => {

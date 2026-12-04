@@ -64,7 +64,10 @@ export default function AdminRecycleBinPage() {
   };
 
   useEffect(() => {
-    fetchItems();
+    const timer = setTimeout(() => {
+      fetchItems();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // Filtered items based on active tab and search query

@@ -32,6 +32,9 @@ export const currentUser = cache(async function currentUser() {
     select: SAFE_USER_SELECT,
   });
   if (!user) return null;
+  if (typeof payload.sessionVersion === "number" && user.sessionVersion !== payload.sessionVersion) {
+    return null;
+  }
   return user;
 });
 

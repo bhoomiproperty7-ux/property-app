@@ -1,44 +1,100 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, CheckCircle2, Loader2, Mail } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Loader2, Mail } from "lucide-react";
 
-function VerifyEmailContent() {
+function getInitialState(searchParams) {
+  const sent = searchParams.get("sent");
+  const cooldownRaw = Number(searchParams.get("cooldown") || 0);
+  const cooldown = Number.isFinite(cooldownRaw) && cooldownRaw > 0 ? Math.ceil(cooldownRaw) : 0;
+
+  if (sent === "1") {
+    return {
+      notice: "We sent a six-digit verification code to your email.",
+      info: "",
+      error: "",
+      cooldown: cooldown || 60,
+    };
+  }
+  if (sent === "0") {
+    return {
+      notice: "",
+      info: "",
+      error: "We could not send the verification code. Click \"Resend verification code\" below to try again.",
+      cooldown: 0,
+    };
+  }
+  if (sent === "cooldown") {
+    return {
+      notice: "",
+      info: "A verification code was recently sent to your email. Please check your inbox or wait for the timer before requesting another code.",
+      error: "",
+      cooldown,
+    };
+  }
+  if (sent === "ratelimited") {
+    return {
+      notice: "",
+      info: "",
+      error: cooldown
+        ? `Too many verification code requests. Please wait ${cooldown} seconds before requesting another code.`
+        : "Too many verification code requests. Please wait before requesting another code.",
+      cooldown,
+    };
+  }
+  return {
+    notice: "",
+    info: "",
+    error: "",
+    cooldown: 0,
+  };
+}
+
+function VerifyEmailForm({ searchParams }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const initialFailed = searchParams.get("sent") === "0";
+  const initial = getInitialState(searchParams);
+
   const [email, setEmail] = useState(searchParams.get("email") || "");
   const [otp, setOtp] = useState("");
-  const [notice, setNotice] = useState(
-    initialFailed ? "" : "We sent a six-digit verification code to your email.",
-  );
-  const [error, setError] = useState(
-    initialFailed
-      ? "We could not send the first verification code. Click \"Resend verification code\" below to try again."
-      : "",
-  );
+  const [notice, setNotice] = useState(initial.notice);
+  const [info, setInfo] = useState(initial.info);
+  const [error, setError] = useState(initial.error);
+  const [cooldownSeconds, setCooldownSeconds] = useState(initial.cooldown);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return undefined;
+    const timer = setInterval(() => {
+      setCooldownSeconds((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldownSeconds]);
 
   async function verify(event) {
     event.preventDefault();
     setLoading(true);
     setError("");
+    setInfo("");
+    setNotice("");
     try {
       const response = await fetch("/api/auth/verify-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp }),
+        body: JSON.stringify({ email: email.trim(), otp }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Verification failed.");
-      setNotice(
-        data.greetingSent
-          ? "Email verified. A welcome message is on its way—redirecting to login."
-          : "Email verified successfully—redirecting to login.",
-      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (data.alreadyVerified) {
+          setNotice("This email address is already verified—redirecting to login.");
+          setTimeout(() => router.replace("/login"), 900);
+          return;
+        }
+        throw new Error(data.error || "Verification failed.");
+      }
+      setNotice(data.message || "Email verified successfully—redirecting to login.");
       setTimeout(() => router.replace("/login"), 900);
     } catch (reason) {
       setNotice("");
@@ -49,20 +105,34 @@ function VerifyEmailContent() {
   }
 
   async function resend() {
+    if (resending || cooldownSeconds > 0 || !email.trim()) return;
     setResending(true);
     setError("");
+    setInfo("");
     setNotice("");
     try {
       const response = await fetch("/api/auth/resend-email-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: email.trim() }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not resend the code.");
-      setNotice(data.message);
+      const data = await response.json().catch(() => ({}));
+      if (data.retryAfterSeconds) {
+        setCooldownSeconds(Math.ceil(Number(data.retryAfterSeconds)));
+      }
+      if (!response.ok || data.emailSent !== true) {
+        if (data.alreadyVerified) {
+          setNotice("This email address is already verified—redirecting to login.");
+          setTimeout(() => router.replace("/login"), 900);
+          return;
+        }
+        throw new Error(data.error || "Could not resend the code.");
+      }
+      setNotice(data.message || "A new verification code has been sent to your email.");
+      setCooldownSeconds(Number(data.cooldownSeconds) || 60);
       setOtp("");
     } catch (reason) {
+      setNotice("");
       setError(reason.message || "Could not resend the code.");
     } finally {
       setResending(false);
@@ -77,12 +147,18 @@ function VerifyEmailContent() {
         </div>
         <h1 className="font-display text-3xl text-ink">Verify your email</h1>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
-          Enter the six-digit code sent to the email address you used to create your account. The code expires in 10 minutes.
+          Enter the six-digit verification code for your account. Codes expire after 10 minutes.
         </p>
         {notice && (
-          <p className="mt-5 flex gap-2 rounded-xl bg-green-50 p-3 text-sm text-green-800">
+          <p className="mt-5 flex gap-2 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">
             <CheckCircle2 className="mt-0.5 shrink-0" size={16} />
             <span>{notice}</span>
+          </p>
+        )}
+        {info && (
+          <p className="mt-5 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" role="status">
+            <Clock className="mt-0.5 shrink-0 text-amber-600" size={16} />
+            <span>{info}</span>
           </p>
         )}
         {error && (
@@ -120,15 +196,38 @@ function VerifyEmailContent() {
             {loading ? <Loader2 className="animate-spin" size={18} /> : "Verify email"}
           </button>
         </form>
-        <button className="mt-5 w-full text-sm font-semibold text-[#c41920] disabled:opacity-60" type="button" onClick={resend} disabled={resending || !email}>
-          {resending ? "Sending code…" : "Resend verification code"}
+        <button
+          className="mt-5 w-full text-sm font-semibold text-[#c41920] disabled:opacity-60"
+          type="button"
+          onClick={resend}
+          disabled={resending || !email.trim() || cooldownSeconds > 0}
+        >
+          {resending
+            ? "Sending code…"
+            : cooldownSeconds > 0
+            ? `Resend verification code (${cooldownSeconds}s)`
+            : "Resend verification code"}
         </button>
-        <p className="mt-6 text-center text-sm text-ink-soft">Used another email? <Link href="/signup" className="font-semibold text-[#c41920]">Create an account</Link></p>
+        <p className="mt-6 text-center text-sm text-ink-soft">
+          Used another email?{" "}
+          <Link href="/signup" className="font-semibold text-[#c41920]">
+            Create an account
+          </Link>
+        </p>
       </section>
     </main>
   );
 }
 
+function VerifyEmailContent() {
+  const searchParams = useSearchParams();
+  return <VerifyEmailForm key={searchParams.toString()} searchParams={searchParams} />;
+}
+
 export default function VerifyEmailPage() {
-  return <Suspense fallback={<main className="login-page-shell" />}><VerifyEmailContent /></Suspense>;
+  return (
+    <Suspense fallback={<main className="login-page-shell" />}>
+      <VerifyEmailContent />
+    </Suspense>
+  );
 }

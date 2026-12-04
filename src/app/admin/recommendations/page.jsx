@@ -58,7 +58,10 @@ export default function ManageRecommendationsPage() {
   };
 
   useEffect(() => {
-    loadData();
+    const timer = setTimeout(() => {
+      loadData();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleCopy = (id) => {
@@ -161,7 +164,7 @@ export default function ManageRecommendationsPage() {
             Recommended Properties Management
           </h2>
           <p className="mt-1 text-sm text-gray-500">
-            Control which verified properties are showcased in the "Recommended Properties" carousel and custom blocks on the homepage.
+            Control which verified properties are showcased in the &ldquo;Recommended Properties&rdquo; carousel and custom blocks on the homepage.
           </p>
         </div>
       </div>

@@ -48,7 +48,10 @@ export default function AdminBuildersPage() {
   };
 
   useEffect(() => {
-    fetchBuilders();
+    const timer = setTimeout(() => {
+      fetchBuilders();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const filteredBuilders = useMemo(() => {

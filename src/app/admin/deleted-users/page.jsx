@@ -6,8 +6,6 @@ import {
   UserX,
   Search,
   RotateCcw,
-  Eye,
-  EyeOff,
   Copy,
   Check,
   Calendar,
@@ -15,7 +13,6 @@ import {
   UserCheck,
   Clock,
   ArrowLeft,
-  KeyRound,
   Mail,
   Phone,
   Info,
@@ -28,7 +25,6 @@ export default function DeletedUsersPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [reRegFilter, setReRegFilter] = useState("ALL");
-  const [showPasswordId, setShowPasswordId] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
 
   const fetchDeletedUsers = async () => {
@@ -51,7 +47,10 @@ export default function DeletedUsersPage() {
   };
 
   useEffect(() => {
-    fetchDeletedUsers();
+    const timer = setTimeout(() => {
+      fetchDeletedUsers();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleCopy = (text, id) => {
@@ -118,7 +117,7 @@ export default function DeletedUsersPage() {
             Deleted Accounts
           </h1>
           <p className="text-xs sm:text-sm text-[#5c4042] max-w-3xl leading-relaxed">
-            All user accounts removed from the live system are preserved here with full profile and credential details. If a user signs up again using the same email or phone number, account creation succeeds automatically.
+            All user accounts removed from the live system are preserved here for audit and re-registration tracking. If a user signs up again using the same email or phone number, account creation succeeds automatically.
           </p>
         </div>
 
@@ -251,7 +250,7 @@ export default function DeletedUsersPage() {
               <thead>
                 <tr className="border-b border-ink/10 bg-[#faf7f7] text-[11px] font-bold uppercase tracking-wider text-[#8a6b6d]">
                   <th className="py-3.5 px-4 w-[200px]">User Info</th>
-                  <th className="py-3.5 px-4 w-[260px]">Contact & Saved Password</th>
+                  <th className="py-3.5 px-4 w-[260px]">Contact</th>
                   <th className="py-3.5 px-4 w-[120px]">Role</th>
                   <th className="py-3.5 px-4 w-[120px]">Prior Status</th>
                   <th className="py-3.5 px-4 w-[180px]">Deleted Date & Admin</th>
@@ -260,7 +259,6 @@ export default function DeletedUsersPage() {
               </thead>
               <tbody className="divide-y divide-ink/10 text-xs">
                 {filteredList.map((user) => {
-                  const isPasswordVisible = showPasswordId === user.id;
                   const isReReg = Boolean(user.reRegisteredAt || user.reRegisteredUserId);
 
                   return (
@@ -285,7 +283,7 @@ export default function DeletedUsersPage() {
                         </div>
                       </td>
 
-                      {/* CONTACT & SAVED PASSWORD */}
+                      {/* CONTACT */}
                       <td className="py-4 px-4 align-top">
                         <div className="space-y-1.5">
                           {/* Email */}
@@ -324,43 +322,6 @@ export default function DeletedUsersPage() {
                                 <Copy size={12} />
                               )}
                             </button>
-                          </div>
-
-                          {/* Password Hash with Eye Toggle */}
-                          <div className="flex items-center gap-1.5 pt-0.5">
-                            <KeyRound size={13} className="text-[#8a6b6d] shrink-0" />
-                            <div className="flex items-center gap-1 bg-[#faf7f7] px-2 py-0.5 rounded-md border border-ink/10 max-w-[200px]">
-                              <span
-                                className="font-mono text-[10px] text-[#5c4042] truncate max-w-[130px]"
-                                title={isPasswordVisible ? (user.plainPassword || user.passwordHash || "(no password)") : "Original password (click eye to reveal)"}
-                              >
-                                {isPasswordVisible
-                                  ? user.plainPassword || user.passwordHash || "(no password)"
-                                  : "••••••••••••"}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setShowPasswordId(isPasswordVisible ? null : user.id)}
-                                className="text-[#8a6b6d] hover:text-[#c41920] transition p-0.5 shrink-0"
-                                title={isPasswordVisible ? "Hide password" : "Show original password"}
-                              >
-                                {isPasswordVisible ? <EyeOff size={12} /> : <Eye size={12} />}
-                              </button>
-                              {isPasswordVisible && (user.plainPassword || user.passwordHash) && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleCopy(user.plainPassword || user.passwordHash, `pwd-${user.id}`)}
-                                  className="text-[#8a6b6d] hover:text-emerald-600 transition p-0.5 shrink-0"
-                                  title="Copy password"
-                                >
-                                  {copiedId === `pwd-${user.id}` ? (
-                                    <Check size={12} className="text-emerald-600" />
-                                  ) : (
-                                    <Copy size={12} />
-                                  )}
-                                </button>
-                              )}
-                            </div>
                           </div>
                         </div>
                       </td>

@@ -59,7 +59,7 @@ export default function PropertyReviewPage() {
             <div>
               <span className="text-xs font-bold text-gray-900 block">MDA Approved / Verified</span>
               <span className="text-[11px] text-gray-500 block leading-tight mt-0.5">
-                Displays the verified "✓ MDA Approved" badge on the live property page.
+                Displays the verified &ldquo;✓ MDA Approved&rdquo; badge on the live property page.
               </span>
             </div>
           </label>

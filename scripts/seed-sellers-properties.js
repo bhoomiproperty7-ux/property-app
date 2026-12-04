@@ -184,8 +184,7 @@ async function seed() {
         data: {
           verified: true,
           verificationStatus: "ACTIVE",
-          passwordHash,
-          plainPassword: s.password
+          passwordHash
         }
       });
     } else {
@@ -196,7 +195,6 @@ async function seed() {
           email: s.email,
           phone: s.phone,
           passwordHash,
-          plainPassword: s.password,
           role: s.role,
           verified: true,
           verificationStatus: "ACTIVE",
