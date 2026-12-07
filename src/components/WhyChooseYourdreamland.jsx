@@ -2,55 +2,12 @@ import React from "react";
 import Link from "next/link";
 import {
   ShieldCheck,
-  Search,
-  BadgeCheck,
-  Headphones,
-  MapPin,
-  Building2,
-  Users,
   ArrowRight,
   CheckCircle2,
   Sparkles,
 } from "lucide-react";
+import WhyChooseBenefitsGrid from "@/components/WhyChooseBenefitsGrid";
 
-const benefits = [
-  {
-    icon: Search,
-    title: "Verified Properties",
-    description:
-      "Explore genuine property listings with verified project and property information.",
-  },
-  {
-    icon: BadgeCheck,
-    title: "Trusted Developers",
-    description:
-      "Discover projects from reputed and established builders across Delhi NCR.",
-  },
-  {
-    icon: MapPin,
-    title: "Prime Locations",
-    description:
-      "Find properties in the most sought-after residential and commercial locations.",
-  },
-  {
-    icon: Building2,
-    title: "Wide Property Choice",
-    description:
-      "Apartments, villas, plots, commercial spaces and luxury properties under one roof.",
-  },
-  {
-    icon: Users,
-    title: "Expert Assistance",
-    description:
-      "Get professional guidance to help you find a property that fits your needs.",
-  },
-  {
-    icon: Headphones,
-    title: "Dedicated Support",
-    description:
-      "Our team is available to assist you throughout your property search journey.",
-  },
-];
 export default function WhyChooseYourdreamland() {
   return (
     <section className="w-full py-6 sm:py-8">
@@ -81,10 +38,10 @@ export default function WhyChooseYourdreamland() {
         </div>
 
         {/* ================= MAIN AREA ================= */}
-        <div className="mt-10 grid items-stretch gap-7 lg:grid-cols-[0.75fr_1.25fr]">
+        <div className="mt-10 grid grid-cols-1 items-stretch gap-7 lg:grid-cols-[0.75fr_1.25fr]">
 
           {/* ================= LEFT CARD ================= */}
-          <div className="relative overflow-hidden rounded-2xl bg-[#171717] p-7 sm:p-8">
+          <div className="relative min-w-0 w-full overflow-hidden rounded-2xl bg-[#171717] p-6 sm:p-8">
 
             {/* Decorative circles */}
             <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full border border-[#c41920]/20" />
@@ -161,48 +118,8 @@ export default function WhyChooseYourdreamland() {
             </div>
           </div>
 
-          {/* ================= RIGHT GRID ================= */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-            {benefits.map((item, index) => {
-              const Icon = item.icon;
-
-              return (
-                <div
-                  key={index}
-                  className="group flex h-full flex-col justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-[0_4px_18px_rgba(0,0,0,0.045)] transition-all duration-300 hover:-translate-y-1 hover:border-red-200 hover:shadow-[0_15px_35px_rgba(196,25,32,0.08)]"
-                >
-                  <div>
-                    {/* Icon */}
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 border border-red-100 transition-all duration-300 group-hover:bg-[#c41920] group-hover:border-[#c41920]">
-                      <Icon className="h-5 w-5 text-[#c41920] transition-colors duration-300 group-hover:text-white" />
-                    </div>
-
-                    {/* Title */}
-                    <h3 className="mt-5 text-lg font-bold text-[#171717] transition-colors group-hover:text-[#c41920]">
-                      {item.title}
-                    </h3>
-
-                    {/* Description */}
-                    <p className="mt-2 text-sm leading-6 text-gray-500">
-                      {item.description}
-                    </p>
-                  </div>
-
-                  {/* Bottom */}
-                  <div className="mt-5 flex items-center gap-2 border-t border-gray-100 pt-4">
-
-                    <CheckCircle2 className="h-4 w-4 text-[#c41920]" />
-
-                    <span className="text-[11px] font-semibold text-gray-400">
-                      Trusted Experience
-                    </span>
-
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          {/* ================= RIGHT GRID / MOBILE SLIDER ================= */}
+          <WhyChooseBenefitsGrid />
         </div>
 
         {/* ================= BOTTOM CTA ================= */}
