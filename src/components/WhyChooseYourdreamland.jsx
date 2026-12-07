@@ -81,53 +81,52 @@ export default function WhyChooseYourdreamland() {
         </div>
 
         {/* ================= MAIN AREA ================= */}
-        <div className="mt-12 grid gap-7 lg:grid-cols-[0.75fr_1.25fr]">
+        <div className="mt-10 grid items-stretch gap-7 lg:grid-cols-[0.75fr_1.25fr]">
 
           {/* ================= LEFT CARD ================= */}
-          <div className="relative min-h-[470px] overflow-hidden rounded-2xl bg-[#171717] p-7 sm:p-10">
+          <div className="relative overflow-hidden rounded-2xl bg-[#171717] p-7 sm:p-8">
 
             {/* Decorative circles */}
             <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full border border-[#c41920]/20" />
 
             <div className="absolute -bottom-24 -left-24 h-72 w-72 rounded-full border border-[#c41920]/10" />
 
-            <div className="relative z-10 flex h-full flex-col justify-between">
+            <div className="relative z-10 flex h-full flex-col justify-between gap-6">
 
               <div>
 
                 {/* Icon */}
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#c41920]/20 border border-[#c41920]/30 shadow-inner">
-                  <ShieldCheck className="h-8 w-8 text-[#ff4d4f]" />
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#c41920]/20 border border-[#c41920]/30 shadow-inner">
+                  <ShieldCheck className="h-7 w-7 text-[#ff4d4f]" />
                 </div>
 
-                <p className="mt-7 text-xs font-bold uppercase tracking-[0.2em] text-[#ff4d4f]">
+                <p className="mt-6 text-xs font-bold uppercase tracking-[0.2em] text-[#ff4d4f]">
                   Property Search Made Easy
                 </p>
 
-                <h3 className="mt-3 max-w-md text-3xl font-bold leading-tight text-white sm:text-4xl">
+                <h3 className="mt-2.5 max-w-md text-3xl font-bold leading-tight text-white sm:text-[34px]">
                   Find the right property with confidence.
                 </h3>
 
-                <p className="mt-5 max-w-md text-[15px] leading-7 text-white/80">
+                <p className="mt-4 max-w-md text-sm leading-6 text-white/80">
                   From discovering the right location to exploring premium
                   projects, get verified details, transparent pricing, and local
                   market expertise to make a smarter property decision.
                 </p>
 
-                <p className="mt-4 max-w-md text-sm leading-6 text-white/65">
-                  Whether you are buying your first home, upgrading to a luxury
-                  villa, or investing in commercial spaces and residential plots,
-                  Yourdreamland connects you directly with genuine listings and
-                  trusted advisors.
+                <p className="mt-3 max-w-md text-sm leading-6 text-white/65">
+                  Yourdreamland connects buyers, families, and investors directly
+                  with genuine residential and commercial listings across prime
+                  city corridors.
                 </p>
 
-                <ul className="mt-6 space-y-3 border-t border-white/10 pt-5">
+                <ul className="mt-5 space-y-2.5 border-t border-white/10 pt-4">
                   {[
-                    "100% owner & RERA-checked project information",
-                    "Direct dealer & builder connections with zero confusion",
-                    "Dedicated support from shortlisting to home loan & registration",
+                    "100% owner & RERA-checked project details",
+                    "Direct dealer & builder connections",
+                    "Dedicated support from shortlisting to loan",
                   ].map((point) => (
-                    <li key={point} className="flex items-start gap-2.5 text-sm text-white/80">
+                    <li key={point} className="flex items-start gap-2 text-xs sm:text-sm text-white/80">
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#ff4d4f]" />
                       <span>{point}</span>
                     </li>
@@ -136,7 +135,7 @@ export default function WhyChooseYourdreamland() {
               </div>
 
               {/* Stats */}
-              <div className="mt-8 grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
 
                 <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
                   <p className="text-2xl font-bold text-[#ff4d4f]">
@@ -171,23 +170,24 @@ export default function WhyChooseYourdreamland() {
               return (
                 <div
                   key={index}
-                  className="group rounded-xl border border-gray-100 bg-white p-6 shadow-[0_4px_18px_rgba(0,0,0,0.045)] transition-all duration-300 hover:-translate-y-1 hover:border-red-200 hover:shadow-[0_15px_35px_rgba(196,25,32,0.08)]"
+                  className="group flex h-full flex-col justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-[0_4px_18px_rgba(0,0,0,0.045)] transition-all duration-300 hover:-translate-y-1 hover:border-red-200 hover:shadow-[0_15px_35px_rgba(196,25,32,0.08)]"
                 >
+                  <div>
+                    {/* Icon */}
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 border border-red-100 transition-all duration-300 group-hover:bg-[#c41920] group-hover:border-[#c41920]">
+                      <Icon className="h-5 w-5 text-[#c41920] transition-colors duration-300 group-hover:text-white" />
+                    </div>
 
-                  {/* Icon */}
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 border border-red-100 transition-all duration-300 group-hover:bg-[#c41920] group-hover:border-[#c41920]">
-                    <Icon className="h-5 w-5 text-[#c41920] transition-colors duration-300 group-hover:text-white" />
+                    {/* Title */}
+                    <h3 className="mt-5 text-lg font-bold text-[#171717] transition-colors group-hover:text-[#c41920]">
+                      {item.title}
+                    </h3>
+
+                    {/* Description */}
+                    <p className="mt-2 text-sm leading-6 text-gray-500">
+                      {item.description}
+                    </p>
                   </div>
-
-                  {/* Title */}
-                  <h3 className="mt-5 text-lg font-bold text-[#171717] transition-colors group-hover:text-[#c41920]">
-                    {item.title}
-                  </h3>
-
-                  {/* Description */}
-                  <p className="mt-2 text-sm leading-6 text-gray-500">
-                    {item.description}
-                  </p>
 
                   {/* Bottom */}
                   <div className="mt-5 flex items-center gap-2 border-t border-gray-100 pt-4">
