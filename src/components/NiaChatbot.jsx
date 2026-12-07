@@ -7,7 +7,6 @@ import Image from "next/image";
 import {
   X,
   Minimize2,
-  Maximize2,
   Send,
   Sparkles,
   MapPin,
@@ -17,7 +16,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   Loader2,
-  RotateCcw,
+  RefreshCw,
   MessageCircle,
   ChevronLeft,
 } from "lucide-react";
@@ -31,7 +30,6 @@ export default function NiaChatbot() {
   const pathname = usePathname();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
 
   // Initial welcome state
   const initialConversationState = {
@@ -73,6 +71,7 @@ export default function NiaChatbot() {
   const [messages, setMessages] = useState([initialWelcomeMessage]);
   const [inputText, setInputText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Inquiry Form State
   const [inquiryModal, setInquiryModal] = useState({
@@ -92,6 +91,8 @@ export default function NiaChatbot() {
 
   const messagesEndRef = useRef(null);
   const msgCounterRef = useRef(0);
+  const chatSessionRef = useRef(0);
+  const lastRequestRef = useRef(null);
   const nextId = (prefix) => `${prefix}-${++msgCounterRef.current}`;
 
   // Auto-scroll to bottom of messages
@@ -125,8 +126,14 @@ export default function NiaChatbot() {
       role: "user",
       content: option.label,
     };
+    lastRequestRef.current = {
+      action: option.action,
+      payload: option.payload || null,
+      conversationState,
+    };
     setMessages((prev) => [...prev, userMsg]);
     setIsLoading(true);
+    const activeSession = chatSessionRef.current;
 
     try {
       const res = await fetch("/api/nia-chat", {
@@ -140,6 +147,7 @@ export default function NiaChatbot() {
       });
 
       const data = await res.json();
+      if (chatSessionRef.current !== activeSession) return;
 
       if (data.conversationState) {
         setConversationState(data.conversationState);
@@ -163,6 +171,7 @@ export default function NiaChatbot() {
         });
       }
     } catch (err) {
+      if (chatSessionRef.current !== activeSession) return;
       setMessages((prev) => [
         ...prev,
         {
@@ -173,7 +182,9 @@ export default function NiaChatbot() {
         },
       ]);
     } finally {
-      setIsLoading(false);
+      if (chatSessionRef.current === activeSession) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -187,10 +198,19 @@ export default function NiaChatbot() {
       role: "user",
       content: text,
     };
+    lastRequestRef.current = {
+      message: text,
+      history: messages.slice(-6).map((m) => ({
+        role: m.role,
+        content: m.content,
+      })),
+      conversationState,
+    };
 
     setMessages((prev) => [...prev, userMsg]);
     setInputText("");
     setIsLoading(true);
+    const activeSession = chatSessionRef.current;
 
     try {
       const historyPayload = messages.slice(-6).map((m) => ({
@@ -209,6 +229,7 @@ export default function NiaChatbot() {
       });
 
       const data = await res.json();
+      if (chatSessionRef.current !== activeSession) return;
 
       if (data.conversationState) {
         setConversationState(data.conversationState);
@@ -232,6 +253,7 @@ export default function NiaChatbot() {
         });
       }
     } catch (err) {
+      if (chatSessionRef.current !== activeSession) return;
       setMessages((prev) => [
         ...prev,
         {
@@ -243,15 +265,121 @@ export default function NiaChatbot() {
         },
       ]);
     } finally {
-      setIsLoading(false);
+      if (chatSessionRef.current === activeSession) {
+        setIsLoading(false);
+      }
     }
   };
 
-  // Reset Chat completely
-  const handleResetChat = async () => {
+  // Reset Chat completely (used when closing with Cross button)
+  const handleResetChat = () => {
+    chatSessionRef.current += 1;
+    lastRequestRef.current = null;
+    setIsLoading(false);
+    setIsRefreshing(false);
+    setInputText("");
     setConversationState(initialConversationState);
     setMessages([initialWelcomeMessage]);
     setInquiryModal({ show: false, property: null });
+    setInquiryError("");
+    setInquirySuccess(false);
+    setInquiryForm({ name: "", phone: "", email: "", location: "", message: "" });
+  };
+
+  // Refresh Chat WITHOUT losing chat history — retries failed updates and syncs latest listings/state
+  const handleRefreshChat = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    setIsLoading(false);
+    setInquiryError("");
+    const activeSession = chatSessionRef.current;
+
+    try {
+      const lastMsg = messages[messages.length - 1];
+      const needsRetry =
+        lastRequestRef.current &&
+        lastMsg &&
+        (lastMsg.role === "user" || String(lastMsg.id || "").startsWith("error-"));
+
+      if (needsRetry) {
+        const res = await fetch("/api/nia-chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify(lastRequestRef.current),
+        });
+        const data = await res.json();
+        if (chatSessionRef.current !== activeSession) return;
+
+        if (data.conversationState) {
+          setConversationState(data.conversationState);
+        }
+        const assistantMsg = {
+          id: nextId("assistant"),
+          role: "assistant",
+          content: data.reply,
+          properties: data.properties || [],
+          quickReplies: data.quickReplies || [],
+          showInquiryForm: data.showInquiryForm || false,
+        };
+        setMessages((prev) => {
+          const tail = prev[prev.length - 1];
+          if (tail && String(tail.id || "").startsWith("error-")) {
+            return [...prev.slice(0, -1), assistantMsg];
+          }
+          return [...prev, assistantMsg];
+        });
+      } else {
+        const res = await fetch("/api/nia-chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
+            action: "refresh",
+            conversationState,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (chatSessionRef.current !== activeSession) return;
+
+        if (data.conversationState) {
+          setConversationState(data.conversationState);
+        }
+        if (Array.isArray(data.properties) && data.properties.length > 0) {
+          setMessages((prev) => {
+            const next = [...prev];
+            for (let i = next.length - 1; i >= 0; i -= 1) {
+              if (next[i].role === "assistant" && Array.isArray(next[i].properties) && next[i].properties.length > 0) {
+                next[i] = { ...next[i], properties: data.properties };
+                break;
+              }
+            }
+            return next;
+          });
+        }
+      }
+
+      setTimeout(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 50);
+    } catch {
+      // Preserve existing chat history silently on transient refresh error
+    } finally {
+      if (chatSessionRef.current === activeSession) {
+        setIsRefreshing(false);
+      }
+    }
+  };
+
+  // Second header button: close/minimize chatbox WITHOUT losing current conversation
+  const handleMinimizeChat = () => {
+    setIsOpen(false);
+  };
+
+  // Cross button: close chatbox AND reset so reopening starts a fresh new chat
+  const handleCloseChat = () => {
+    setIsOpen(false);
+    handleResetChat();
   };
 
   // Submit Inquiry Form
@@ -347,11 +475,7 @@ export default function NiaChatbot() {
       {/* ── CHAT WINDOW ── */}
       {isOpen && (
         <div
-          className={`flex flex-col overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-2xl transition-all duration-300 ${
-            isExpanded
-              ? "fixed inset-3 sm:inset-auto sm:right-8 sm:bottom-12 sm:h-[680px] sm:w-[520px]"
-              : "fixed bottom-10 right-4 left-4 sm:left-auto sm:right-8 sm:bottom-12 sm:h-[600px] sm:w-[410px]"
-          }`}
+          className="fixed bottom-10 right-4 left-4 sm:left-auto sm:right-8 sm:bottom-12 sm:h-[600px] sm:w-[410px] flex flex-col overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-2xl transition-all duration-300"
         >
           {/* 1. Header */}
           <div className="flex items-center justify-between border-b border-white/10 bg-gradient-to-r from-[#180e0f] via-[#241315] to-[#c41920] px-4 py-3.5 text-white">
@@ -376,25 +500,34 @@ export default function NiaChatbot() {
             </div>
 
             <div className="flex items-center gap-1 text-gray-300">
-              {/* Reset Chat button */}
+              {/* 1. Refresh Chat button (preserves history & syncs updates) */}
               <button
-                onClick={handleResetChat}
-                title="Restart Conversation"
-                className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-white/10 hover:text-white transition"
+                type="button"
+                onClick={handleRefreshChat}
+                disabled={isRefreshing}
+                title="Refresh Chat"
+                aria-label="Refresh chat"
+                className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-white/15 hover:text-white transition cursor-pointer disabled:opacity-60"
               >
-                <RotateCcw size={15} />
+                <RefreshCw size={15} className={isRefreshing ? "animate-spin" : ""} />
               </button>
+              {/* 2. Minimize / Hide Chat button (closes without losing chat history) */}
               <button
-                onClick={() => setIsExpanded(!isExpanded)}
-                title={isExpanded ? "Restore" : "Expand"}
-                className="hidden sm:flex h-8 w-8 items-center justify-center rounded-lg hover:bg-white/10 hover:text-white transition"
+                type="button"
+                onClick={handleMinimizeChat}
+                title="Minimize Chat (Keep History)"
+                aria-label="Minimize chat without losing conversation"
+                className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-white/15 hover:text-white transition cursor-pointer"
               >
-                {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                <Minimize2 size={16} />
               </button>
+              {/* 3. Cross button (closes and starts fresh new chat) */}
               <button
-                onClick={() => setIsOpen(false)}
-                title="Close"
-                className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-white/10 hover:text-white transition"
+                type="button"
+                onClick={handleCloseChat}
+                title="Close & New Chat"
+                aria-label="Close chat and start new chat"
+                className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-white/15 hover:text-white transition cursor-pointer"
               >
                 <X size={18} />
               </button>

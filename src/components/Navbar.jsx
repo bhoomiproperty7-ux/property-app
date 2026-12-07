@@ -104,6 +104,9 @@ export default function Navbar() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [lockedNotice, setLockedNotice] = useState(false);
+  const [citiesOpen, setCitiesOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const citiesMenuRef = useRef(null);
 
   // Scrolled search bar states matching hero widget
   const [activeTab, setActiveTab] = useState("Cities");
@@ -139,15 +142,28 @@ export default function Navbar() {
 
   const suggestions = getLocationSuggestions();
 
-  // Close suggestions when clicked outside
+  // Close suggestions and Cities dropdown when clicked outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setShowLocations(false);
       }
+      if (citiesMenuRef.current && !citiesMenuRef.current.contains(e.target)) {
+        setCitiesOpen(false);
+      }
+    };
+    const handleEscape = (e) => {
+      if (e.key === "Escape") {
+        setCitiesOpen(false);
+        setShowLocations(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
   }, []);
 
   // Voice Search Handler
@@ -277,15 +293,29 @@ export default function Navbar() {
   const isHeaderCompact = pathname === "/" && scrolled;
 
   async function logout() {
-    await fetch("/api/auth/logout", {
-      method: "POST",
-      credentials: "include",
-    });
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      if (typeof window !== "undefined") {
+        window.__ydlLoggingOut = true;
+      }
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+      }).catch(() => {});
 
-    clearAuth();
-    window.dispatchEvent(new CustomEvent("yourdreamland-auth-changed", { detail: { loggedOut: true } }));
-    router.push("/");
-    router.refresh();
+      clearAuth();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("yourdreamland-auth-changed", { detail: { loggedOut: true } }));
+        window.location.replace("/");
+        return;
+      }
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setLoggingOut(false);
+    }
   }
 
   const isVerified = user && (user.verificationStatus === "ACTIVE" || ["AREA_ADMIN", "SUPER_ADMIN"].includes(user.role));
@@ -341,29 +371,47 @@ export default function Navbar() {
             <div className="hidden items-center gap-6 lg:flex">
 
               {/* Cities */}
-              <div className="group relative">
+              <div
+                ref={citiesMenuRef}
+                className="relative"
+                onMouseEnter={() => setCitiesOpen(true)}
+                onMouseLeave={() => setCitiesOpen(false)}
+              >
                 <button
                   type="button"
-                  className="flex items-center gap-1 text-xs font-semibold text-[#180e0f] transition hover:text-[#c41920]"
+                  aria-expanded={citiesOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setCitiesOpen((prev) => !prev)}
+                  className="flex items-center gap-1 py-2 text-xs font-semibold text-[#180e0f] transition hover:text-[#c41920]"
                 >
                   Cities
-                  <ChevronDown size={13} />
+                  <ChevronDown size={13} className={`transition-transform duration-150 ${citiesOpen ? "rotate-180" : ""}`} />
                 </button>
 
-                <div className="invisible absolute left-0 top-full z-50 mt-2 w-40 rounded-lg border border-[#fecdd3] bg-white p-1.5 opacity-0 shadow-lg transition group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-                  {[
-                    ["Moradabad", "/listings?city=Moradabad"],
-                    ["Bareilly", "/listings?city=Bareilly"],
-                    ["Rampur", "/listings?city=Rampur"],
-                  ].map(([city, href]) => (
-                    <Link
-                      key={city}
-                      href={href}
-                      className="block rounded-md px-3 py-2 text-xs font-semibold text-[#180e0f] hover:bg-[#fff1f2] hover:text-[#c41920]"
-                    >
-                      {city}
-                    </Link>
-                  ))}
+                {/* pt-1.5 acts as an unbroken hover bridge between trigger and menu */}
+                <div
+                  className={`absolute left-0 top-full z-50 w-44 pt-1.5 transition-all duration-150 ${
+                    citiesOpen
+                      ? "pointer-events-auto visible opacity-100 translate-y-0"
+                      : "pointer-events-none invisible opacity-0 -translate-y-1"
+                  }`}
+                >
+                  <div className="rounded-lg border border-[#fecdd3] bg-white p-1.5 shadow-lg">
+                    {[
+                      ["Moradabad", "/listings?city=Moradabad"],
+                      ["Bareilly", "/listings?city=Bareilly"],
+                      ["Rampur", "/listings?city=Rampur"],
+                    ].map(([city, href]) => (
+                      <Link
+                        key={city}
+                        href={href}
+                        onClick={() => setCitiesOpen(false)}
+                        className="block rounded-md px-3 py-2 text-xs font-semibold text-[#180e0f] hover:bg-[#fff1f2] hover:text-[#c41920]"
+                      >
+                        {city}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -452,10 +500,12 @@ export default function Navbar() {
 
               {user && (
                 <button
+                  type="button"
                   onClick={logout}
-                  className="px-2.5 text-xs font-medium text-[#180e0f] hover:text-[#c41920]"
+                  disabled={loggingOut}
+                  className="px-2.5 text-xs font-medium text-[#180e0f] hover:text-[#c41920] disabled:opacity-50 cursor-pointer"
                 >
-                  Logout
+                  {loggingOut ? "Logging out..." : "Logout"}
                 </button>
               )}
             </div>
@@ -646,13 +696,15 @@ export default function Navbar() {
 
                 {user && (
                   <button
+                    type="button"
+                    disabled={loggingOut}
                     onClick={() => {
                       logout();
                       setMobileMenu(false);
                     }}
-                    className="w-full px-4 py-2 text-left text-xs font-medium text-red-600"
+                    className="w-full px-4 py-2 text-left text-xs font-medium text-red-600 disabled:opacity-50"
                   >
-                    Logout
+                    {loggingOut ? "Logging out..." : "Logout"}
                   </button>
                 )}
               </div>

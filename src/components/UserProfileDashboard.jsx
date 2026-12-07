@@ -9,6 +9,7 @@ import { Building2, Calculator, FileText, Heart, Home, Lock, LogOut, MapPin, Men
 import { formatPrice } from "@/lib/formatters";
 import UserDocuments from "@/components/UserDocuments";
 import HomeLoanEstimator from "@/components/HomeLoanEstimator";
+import { useAuth } from "@/components/AuthProvider";
 
 const roleLabel = { BUYER: "Buyer", OWNER: "Property Owner", BROKER: "Property Broker" };
 const nav = [
@@ -25,6 +26,7 @@ const date = (value) => value ? new Date(value).toLocaleDateString("en-IN", { da
 
 export default function UserProfileDashboard() {
   const router = useRouter();
+  const { clearAuth } = useAuth();
   const [section, setSection] = useState("overview");
   const [menu, setMenu] = useState(false);
   const [profile, setProfile] = useState(null);
@@ -32,6 +34,7 @@ export default function UserProfileDashboard() {
   const [saved, setSaved] = useState([]); const [docs, setDocs] = useState([]); const [posted, setPosted] = useState([]);
   const [editing, setEditing] = useState(false); const [form, setForm] = useState(blank); const [notice, setNotice] = useState(""); const [error, setError] = useState("");
   const [lockedNotice, setLockedNotice] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const load = async () => {
     const options = { credentials: "include", cache: "no-store" };
     const [p, s, d, l] = await Promise.all([fetch("/api/profile", options), fetch("/api/profile/saved-properties", options), fetch("/api/profile/documents", options), fetch("/api/profile/posted-properties", options)]);
@@ -46,7 +49,30 @@ export default function UserProfileDashboard() {
   const saveProfile = async (event) => { event.preventDefault(); setError(""); const r = await fetch("/api/profile", { method: "PUT", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) }); const data = await r.json(); if (!r.ok) return setError(data.error || "Could not save your profile"); setProfile(data.user); setForm({ ...blank, ...data.user }); setEditing(false); setNotice("Profile updated successfully."); window.dispatchEvent(new Event("yourdreamland-location-changed")); router.refresh(); };
   const removeSaved = async (id) => { const r = await fetch(`/api/profile/saved-properties?listingId=${encodeURIComponent(id)}`, { method: "DELETE", credentials: "include" }); if (r.ok) { setSaved((items) => items.filter((item) => item.id !== id)); setCounts((value) => ({ ...value, saved: Math.max(0, value.saved - 1) })); setNotice("Property removed from saved properties."); } };
   const deleteListing = async (id) => { if (!window.confirm("Delete this property listing?")) return; const r = await fetch(`/api/listings/${id}`, { method: "DELETE", credentials: "include" }); if (r.ok) { setPosted((items) => items.filter((item) => item.id !== id)); setCounts((value) => ({ ...value, posted: Math.max(0, value.posted - 1) })); } else setError("Could not delete the listing."); };
-  const logout = async () => { await fetch("/api/auth/logout", { method: "POST", credentials: "include" }); router.push("/"); router.refresh(); };
+  const logout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      if (typeof window !== "undefined") {
+        window.__ydlLoggingOut = true;
+      }
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+      }).catch(() => {});
+      clearAuth();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("yourdreamland-auth-changed", { detail: { loggedOut: true } }));
+        window.location.replace("/");
+        return;
+      }
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setLoggingOut(false);
+    }
+  };
   if (!profile) return <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12"><div className="h-64 animate-pulse rounded-3xl bg-white" /></main>;
   const accountType = roleLabel[profile.role] || profile.role;
   const isVerified = profile.verificationStatus === "ACTIVE" || ["AREA_ADMIN", "SUPER_ADMIN"].includes(profile.role);
@@ -63,7 +89,7 @@ export default function UserProfileDashboard() {
           <span className="rounded-full bg-rose-50 border border-rose-200 px-3 py-1 text-xs font-bold text-[#8e1016]">{accountType}</span>
         </div>
         <div className="flex flex-col gap-6 lg:flex-row">
-          <DashboardSidebar menu={menu} profile={profile} accountType={accountType} section={section} selectSection={selectSection} logout={logout} />
+          <DashboardSidebar menu={menu} profile={profile} accountType={accountType} section={section} selectSection={selectSection} logout={logout} loggingOut={loggingOut} />
           <section className="min-w-0 flex-1">
             {notice && <p className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-[#8e1016]">{notice}</p>}
             {error && <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
@@ -371,7 +397,7 @@ export default function UserProfileDashboard() {
   );
 }
 function Header({ title, action }) { return <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><h1 className="font-display text-2xl font-extrabold text-gray-900 sm:text-3xl">{title}</h1>{action}</div>; }
-function DashboardSidebar({ menu, profile, accountType, section, selectSection, logout }) {
+function DashboardSidebar({ menu, profile, accountType, section, selectSection, logout, loggingOut }) {
   const visibleNav = nav.filter(([key, label, Icon, visibility]) => {
     if (visibility === "BUYER_ONLY") {
       return profile.role === "BUYER";
@@ -400,11 +426,13 @@ function DashboardSidebar({ menu, profile, accountType, section, selectSection, 
           </button>
         ))}
         <button
+          type="button"
           onClick={logout}
-          className="mt-4 flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-[#fecdd3] transition duration-150 hover:bg-[#c41920]/30 hover:text-white"
+          disabled={loggingOut}
+          className="mt-4 flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-[#fecdd3] transition duration-150 hover:bg-[#c41920]/30 hover:text-white disabled:opacity-60 cursor-pointer"
         >
           <LogOut size={16} />
-          Logout
+          {loggingOut ? "Logging out..." : "Logout"}
         </button>
       </nav>
     </aside>

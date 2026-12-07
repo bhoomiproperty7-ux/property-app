@@ -49,6 +49,7 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
+    if (typeof window !== "undefined" && window.__ydlLoggingOut) return;
     if (!authLoading && user === null) router.replace("/login?next=/dashboard");
   }, [router, user, authLoading]);
 
@@ -120,10 +121,17 @@ export default function Dashboard() {
   }
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    if (typeof window !== "undefined") {
+      window.__ydlLoggingOut = true;
+    }
+    await fetch("/api/auth/logout", { method: "POST", credentials: "include", cache: "no-store" }).catch(() => {});
     clearAuth();
-    window.dispatchEvent(new CustomEvent("yourdreamland-auth-changed", { detail: { loggedOut: true } }));
-    router.push("/");
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("yourdreamland-auth-changed", { detail: { loggedOut: true } }));
+      window.location.replace("/");
+      return;
+    }
+    router.replace("/");
     router.refresh();
   }
 

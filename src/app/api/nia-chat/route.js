@@ -100,6 +100,28 @@ export async function POST(req) {
       });
     }
 
+    // Action: Refresh Chat State / Latest Listings without losing history
+    if (action === "refresh") {
+      let properties = [];
+      if (state.selectedPurpose || state.selectedPropertyType || state.selectedLocation) {
+        properties = await searchPropertiesForNia({
+          purpose: state.selectedPurpose,
+          propertyType: state.selectedPropertyType,
+          location: state.selectedLocation,
+          minPrice: state.minPrice,
+          maxPrice: state.maxPrice,
+          bhk: state.selectedBHK,
+        }).catch(() => []);
+      }
+
+      return NextResponse.json({
+        ok: true,
+        refreshed: true,
+        conversationState: state,
+        properties,
+      });
+    }
+
     // Action: Sell Property
     if (action === "sell_property") {
       return NextResponse.json({

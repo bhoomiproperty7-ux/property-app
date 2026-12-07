@@ -70,7 +70,7 @@ export default function WhyChooseYourdreamland() {
           <h2 className="text-3xl font-bold tracking-tight text-[#171717] sm:text-4xl lg:text-[42px]">
             Why Choose{" "}
             <span className="text-[#c41920]">
-              Yourdreamland.com
+              Yourdreamland
             </span>
           </h2>
 
@@ -100,7 +100,7 @@ export default function WhyChooseYourdreamland() {
                   <ShieldCheck className="h-8 w-8 text-[#ff4d4f]" />
                 </div>
 
-                <p className="mt-8 text-xs font-bold uppercase tracking-[0.2em] text-[#ff4d4f]">
+                <p className="mt-7 text-xs font-bold uppercase tracking-[0.2em] text-[#ff4d4f]">
                   Property Search Made Easy
                 </p>
 
@@ -108,15 +108,35 @@ export default function WhyChooseYourdreamland() {
                   Find the right property with confidence.
                 </h3>
 
-                <p className="mt-5 max-w-md text-sm leading-7 text-white/70">
+                <p className="mt-5 max-w-md text-[15px] leading-7 text-white/80">
                   From discovering the right location to exploring premium
-                  projects, get the information you need to make an informed
-                  property decision.
+                  projects, get verified details, transparent pricing, and local
+                  market expertise to make a smarter property decision.
                 </p>
+
+                <p className="mt-4 max-w-md text-sm leading-6 text-white/65">
+                  Whether you are buying your first home, upgrading to a luxury
+                  villa, or investing in commercial spaces and residential plots,
+                  Yourdreamland connects you directly with genuine listings and
+                  trusted advisors.
+                </p>
+
+                <ul className="mt-6 space-y-3 border-t border-white/10 pt-5">
+                  {[
+                    "100% owner & RERA-checked project information",
+                    "Direct dealer & builder connections with zero confusion",
+                    "Dedicated support from shortlisting to home loan & registration",
+                  ].map((point) => (
+                    <li key={point} className="flex items-start gap-2.5 text-sm text-white/80">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#ff4d4f]" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
               {/* Stats */}
-              <div className="mt-10 grid grid-cols-2 gap-3">
+              <div className="mt-8 grid grid-cols-2 gap-3">
 
                 <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
                   <p className="text-2xl font-bold text-[#ff4d4f]">
